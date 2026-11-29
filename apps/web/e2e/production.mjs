@@ -26,7 +26,7 @@ const painted = () => page.evaluate(() => {
   const c = document.querySelector("[data-testid=mould-viewer] canvas"), g = document.createElement("canvas");
   g.width = c.width; g.height = c.height; const x = g.getContext("2d"); x.drawImage(c, 0, 0);
   const d = x.getImageData(0, 0, g.width, g.height).data; let n = 0;
-  for (let i = 0; i < d.length; i += 16) if (Math.abs(d[i] - 0x11) + Math.abs(d[i + 1] - 0x15) + Math.abs(d[i + 2] - 0x1a) > 40) n++;
+  for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200) n++;   // the canvas is clear where nothing is drawn (the backdrop is the page's)
   return n / (d.length / 16);
 });
 const text = sel => page.textContent(sel);

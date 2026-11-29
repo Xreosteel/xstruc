@@ -2,6 +2,23 @@
 
 Newest entry first. Each scheduled run appends one entry at the top.
 
+## 2026-11-30 · interactive session (2) · #45: the production page's 3D view rendered as a studio shot
+
+**Done:** Baji, on seeing the page: "more professional rendering please". The 3D view was flat: two plain lights, no shadows, plain colours, heavy outlined figures. `components/production/mould-scene.ts` now renders it properly.
+
+- **Light:** a room environment (`RoomEnvironment` through `PMREMGenerator`) so steel has something to reflect, kept low (0.2) so it does not wash out the shadows; one warm key light from the upper left, opposite the camera's side, so shadows fall where they are seen; a cool rim light; ACES filmic tone mapping.
+- **Shadows:** `PCFShadowMap` (soft in this three.js; `PCFSoftShadowMap` is gone), 2048 map sized to the bed, on every solid part; the floor is a `ShadowMaterial`, so the bed sits on its own shadow over the backdrop.
+- **Backdrop:** the canvas is clear and the container carries a soft radial gradient.
+- **Surfaces:** plate (rolled streaks in the roughness) and concrete (speckle, blotches, pin holes, as colour and relief) drawn into canvases with a fixed number sequence: no image files, the same every load. Concrete is dark, glossy and see-through while poured, mid-grey when screeded, pale and matt once stripped.
+- **Shapes:** rounded edges on the bed, magnets, bridges and the block; magnet buttons with a cap; wheel spacers as rings; rounder bars (12 sides); the poly lies in soft waves and drops at its edges.
+- **Figures:** each measurement on a small dark plate on its line (beside it when the line is short); thinner lines; labels with a leader dot. The pin and anchor figures of step 7 no longer sit on each other; step 6 lost a repeated cover figure.
+- **Camera:** glides to a new framing in half a second (a drag takes over at once; no glide with reduced motion); cannot go under the bed; the bed runs 480 past the block (was 700), so the mould fills more of the view.
+- Tried and dropped: ribs on the bars as a bump map (they turn to dots at this distance).
+
+**Check:** `@xstruc/web: Tests 20 passed` · `Tasks: 10 successful, 10 total` · `e2e production: OK` · `e2e demo: OK` · `e2e jobs: OK`. Looked at F1 steps 1, 5, 6, 9, 12 and F2 steps 7, 10 at 2× in headless Chrome (software WebGL).
+
+**Next run:** unchanged. The main viewer (`packages/viewer`) still has the old plain lighting; the same treatment there is 40b work if Baji wants it.
+
 ## 2026-11-30 · interactive session · backlog #45: the precast production plan as a page
 
 **Done:** Baji: "add these inside X struc as its own page please". The artifact is his production plan for the sample footing blocks F1–F3 (casting step by step, mould, bed planner). It is now `/production` in the web app, linked in the header as Production; the client and drawing numbers stay out of the repo.

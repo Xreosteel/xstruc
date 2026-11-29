@@ -247,7 +247,7 @@ export interface Label { text: string; at: P3 }
 export function labels(b: Block, step: number): Label[] {
   const { L, W, H } = b, m = magnets(b), hk = hookHeight(b), a0 = b.anchors[0] ?? 300, a1 = b.anchors[b.anchors.length - 1] ?? L - 300;
   const all: Record<number, [string, P3][]> = {
-    0: [["Steel casting bed", [L + 350, 0, W + 350]], ["Release on the footprint only", [L * 0.5, 0, W * 0.5]]],
+    0: [["Steel casting bed", [L + 300, 0, W + 300]], ["Release on the footprint only", [L * 0.5, 0, W * 0.5]]],
     1: [[`Chalk line ${L} × ${W}`, [L, 0, W]], ["Centrelines", [L * 0.5, 0, W * 0.5]]],
     2: [[`Side shutter ${m.sideLen} × ${H}`, [L * 0.5, H, W + SHUTTER]], [`Magnet + adapter @ ${m.spacing}`, [m.sideAt[Math.floor(m.perSide / 2)], MAGNET.high, W + 146]]],
     3: [[`End shutter ${W} × ${H}`, [L + SHUTTER, H, W * 0.5]], ["Corners sealed", [L, H, 0]]],
@@ -270,7 +270,7 @@ export function dims3(b: Block, step: number): Dim3[] {
   const a0 = b.anchors[0] ?? 300, a1 = b.anchors[b.anchors.length - 1] ?? L - 300, c = b.cover, zs = SHUTTER;
   const d = (a: P3, bb: P3, off: P3, text: string, lifted?: boolean): Dim3 => ({ a, b: bb, off, text, lifted });
   const blk = [d([0, 0, W], [L, 0, W], [0, 0, 260], `${L}`), d([L, 0, W], [L, 0, 0], [260, 0, 0], `${W}`), d([L, 0, W], [L, H, W], [200, 0, 0], `${H}`)];
-  const pins = b.pins.flatMap(p => [d([0, H, p[1]], [p[0], H, p[1]], [0, 70, 0], `${p[0]}`), d([p[0], H, 0], [p[0], H, p[1]], [0, 70, 0], `${p[1]}`)]);
+  const pins = b.pins.flatMap(p => [d([0, H, p[1]], [p[0], H, p[1]], [0, 190, 0], `${p[0]}`), d([p[0], H, 0], [p[0], H, p[1]], [0, 290, 0], `${p[1]}`)]);
   const all: Record<number, Dim3[]> = {
     0: blk.slice(0, 2),
     1: [...blk.slice(0, 2), d([0, 0, 0], [L, 0, W], [0, 0, 0], `diagonal ${dg}`)],
@@ -278,9 +278,9 @@ export function dims3(b: Block, step: number): Dim3[] {
       d([m.sideAt[0], 0, W + 146], [m.sideAt[1], 0, W + 146], [0, 0, 190], `${Math.round(m.sideLen / m.perSide)} c/c`), d([L * 0.88, H, 0], [L * 0.88, H, W], [0, 110, 0], `${W} inside`)],
     3: [d([L + zs, H, 0], [L + zs, H, W], [0, 130, 0], `${W} end shutter`), d([0, H, W + zs], [L, H, W + zs], [0, 150, 0], `${L} inside`), d([L + zs, 0, W], [L + zs, H, W], [200, 0, 0], `${H}`), d([0, 0, 0], [L, 0, W], [0, 0, 0], `diagonal ${dg}`)],
     4: [d([c, hv + c, W - c], [L - c, hv + c, W - c], [0, 0, 220], `${L - 2 * c} cage`), d([L - c, hv + c, W - c], [L - c, hv + c, c], [220, 0, 0], `${W - 2 * c}`), d([L - c, hv + c, W - c], [L - c, hv + H - c, W - c], [200, 0, 0], `${H - 2 * c}`)],
-    5: [d([L * 0.5, H, W], [L * 0.5, H, W - c], [0, 90, 0], `${c} cover`), d([L, H, W * 0.5], [L - c, H, W * 0.5], [0, 90, 0], `${c}`), d([L, 0, W], [L, 50, W], [150, 0, 0], "50 chair"), d([L, H - c, W], [L, H, W], [150, 0, 0], `${c}`)],
-    6: [d([0, H, W / 2], [a0, H, W / 2], [0, 90, 0], `${a0}`), d([a1, H, W / 2], [L, H, W / 2], [0, 90, 0], `${L - a1}`), d([a0, H + 50, 0], [a0, H + 50, W / 2], [0, 110, 0], `${W / 2}`),
-      d([a1, H + 50, -160], [a1, H + 50, W + 160], [0, 100, 0], `${bridgeLength(b)} bridge`), ...pins],
+    5: [d([L * 0.5, H, W], [L * 0.5, H, W - c], [0, 90, 0], `${c} cover`), d([L, H, W * 0.5], [L - c, H, W * 0.5], [0, 90, 0], `${c}`), d([L, 0, W], [L, 50, W], [170, 0, 0], "50 chair")],
+    6: [d([0, H, W / 2], [a0, H, W / 2], [0, 90, 0], `${a0}`), d([a1, H, W / 2], [L, H, W / 2], [0, 90, 0], `${L - a1}`), d([a1, H + 50, W / 2], [a1, H + 50, W], [0, 70, 0], `${W / 2}`),
+      d([a1, H + 50, -160], [a1, H + 50, W + 160], [0, 190, 0], `${bridgeLength(b)} bridge`), ...pins],
     7: blk,
     8: [d([L, 0, W], [L, H, W], [200, 0, 0], `${H} deep`), d([0, 0, W], [0, Math.min(300, H), W], [-170, 0, 0], `layer ${Math.min(300, H)}`), d([0, H, W], [L, H, W], [0, 140, 0], `${L}`)],
     9: [d([0, H + 40, 0], [L, H + 40, 0], [0, 0, -260], `${L}`), d([0, H + 40, 0], [0, H + 40, W], [-260, 0, 0], `${W}`), d([0, 0, 0], [0, H, 0], [-200, 0, -60], `${H}`)],
