@@ -27,6 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {email && <Link href="/projects">Projects</Link>}
             {email && <Link href="/team">Team</Link>}
             <Link href="/demo">Demo</Link>
+            <Link href="/production">Production</Link>
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm text-muted">
             {!ACCOUNTS && <span>Saved on this device</span>}

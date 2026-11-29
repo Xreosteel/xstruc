@@ -2,6 +2,30 @@
 
 Newest entry first. Each scheduled run appends one entry at the top.
 
+## 2026-11-30 · interactive session · backlog #45: the precast production plan as a page
+
+**Done:** Baji: "add these inside X struc as its own page please". The artifact is his production plan for the sample footing blocks F1–F3 (casting step by step, mould, bed planner). It is now `/production` in the web app, linked in the header as Production; the client and drawing numbers stay out of the repo.
+
+- **Rebuilt in the app, not pasted.** The artifact was one HTML file with its own copy of the cage (bars, kilograms, lig positions typed in) and three.js r128 from a CDN. The page now reads the cage from the engine, uses the app's three.js 0.187, and wears the app's dark style.
+- **`apps/web/lib/production/footings.ts`** (pure, strict):
+  - `block(id)`: size, cover, pieces, kg, lig positions, anchors, pins, bar paths and cast-in pieces from `buildModel(CAGE_EXAMPLES[id])`. The job's side (what each block carries; 228 / 64 / 8 wanted) is the only data kept here.
+  - Concrete: gross, net of the cage steel (÷ 7,850), order (+5 %), mass at 2.45 t/m³.
+  - Mould: magnet layout (600 centres to 400 deep, 500 over; 2 or 3 an end), adapter height, ribs, chairs, the kit list, the cut list with weights.
+  - `magnetCheck`: liquid pressure at 25 kN/m³, bridges taking the top third of a deep shutter, 1,350 kg magnets at 0.2 sliding. Indicative, as the page says.
+  - `planBeds`: lanes across the bed, blocks along it, pours, days and weeks for the cycle.
+  - The 12 steps (what the 3D view shows, do, check, kit; step 8 is the hold point), and each step's labels and measurements as points in the mould's frame.
+- **`lib/production/drawings.ts`**: the plan, section A–A, both shutters and the bed layout as SVG, redrawn to the card's size so the text keeps one size.
+- **`components/production/mould-scene.ts`**: the 3D view. Bed, release, chalk lines, shutters with ribs, magnets and adapters, the cage (each engine bar as a tube along its `path`, in the layers' colours), chairs and wheel spacers, the engine's cast-in pieces, recess formers, anchor bridges and pin jig, concrete rising, poly, the stripped block on a two-leg sling. Labels and dimension lines are drawn over the canvas each frame. `window.xstrucMould.state()` for the tests.
+- **`components/production/ProductionPlan.tsx`**, `MouldViewer.tsx`, `app/production/page.tsx`: the page. F1 / F2 / F3 follow the address (`#f2`); ← and → move the steps; Measurements on or off; Reset view.
+- **Changed from the artifact:** the client's name reads "the client" and the drawing numbers are not cited (this repository is public). Cage figures are the engine's to two places (81.40 / 55.33 / 47.35 kg; the artifact rounded to one). Everything else is as he wrote it.
+- **`globals.css`**: `table.plan`, `.btn:disabled`, `.plan-page` (nothing wider than the screen). `apps/web` now depends on `three` directly.
+
+**Check:** `@xstruc/web: Tests 20 passed` (7 new: blocks from the engine, concrete, magnets, kit and cut list, bed plan 2 lanes / 35 pours / 105 days, steps, drawings) · `Tasks: 10 successful, 10 total` · `e2e production: OK (F1 cast step by step, hold point, pour, lift, kit, drawings, bed planner, F2, phone width)` · `e2e demo: OK` · `e2e jobs: OK`. Looked at F1 steps 1, 6, 9, 12, F2 step 7, the drawings, and a 390 px phone.
+
+**Parked:** nothing new. The mould and magnet figures are the plan's own indicative ones; the page says the supplier and the engineer confirm them.
+
+**Next run:** unchanged (44b or 43g). 45a (the plan for any cage of a project) when Baji wants it for another job.
+
 ## 2026-11-26 · interactive session · backlog #44: footing cages (Baji's sample cages F1–F3)
 
 **Done:** Baji: "can you add these artefact model into the app please". The models are his sample cage sheet (F1, F2, F3 footing cages, Rev A); the client and drawing numbers stay out of the repo.
