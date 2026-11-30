@@ -172,25 +172,72 @@ export function cutList(b: Block): CutList {
 }
 
 // ---- the bed planner
-export interface BedInput { length: number; width: number; beds: number; cycle: number }   // metres, metres, count, days per pour
-export const BED_DEFAULT: BedInput = { length: 12, width: 3.5, beds: 1, cycle: 3 };
-export interface BedPlan {
-  lanes: number;
-  rows: { id: BlockId; qty: number; along: number; perPour: number; pours: number; m3: number }[];
-  qty: number; pours: number; days: number; weeks: number; orderAll: number; netAll: number;
+/** A bed: its size in metres, how many beds, days per pour, the working gap between moulds in mm, and the moulds
+ *  made of each block (none given: as many as fill the bed). */
+export interface BedInput { length: number; width: number; beds: number; cycle: number; gap: number; moulds?: Partial<Record<BlockId, number>> }
+/** XReo's casting bed (Baji, 2026-11-30): one steel bed 36 × 2.4 m. */
+export const BED_DEFAULT: BedInput = { length: 36, width: 2.4, beds: 1, cycle: 3, gap: 100 };
+/** Clear to the bed's ends (stop-ends, access) and to its long edges, mm. */
+export const BED_END = 250, BED_EDGE = 100;
+/** One mould as it stands on the bed, magnets included: along the block and across it (mm). */
+export function footprint(b: Block): { along: number; across: number } {
+  const far = SHUTTER + MAGNET.gap + MAGNET.out;
+  return { along: b.L + 2 * (far + 10), across: b.W + 2 * far };
 }
-/** Blocks cast in lanes one block wide, 400 between lanes and 250 clear round the bed, shared 20 mm end dividers. */
+export interface BedRow {
+  id: BlockId; qty: number;
+  /** "along": the block's length along the bed; "across": turned, its length across the bed. */
+  turn: "along" | "across";
+  /** Moulds side by side across the bed, moulds one after another along it, what the beds hold, and so the blocks a
+   *  pour (what the beds hold, or the moulds there are if fewer). */
+  lanes: number; perLane: number; capacity: number; perPour: number;
+  /** The mould's length along the bed with its gap (its pitch) and its width across. */
+  pitch: number; across: number;
+}
+export interface Pour { n: number; to: number; items: { id: BlockId; count: number }[]; m3: number }
+export interface BedPlan { rows: BedRow[]; pours: Pour[]; qty: number; pourCount: number; days: number; weeks: number; orderAll: number; netAll: number; moulds: { id: BlockId; count: number; magnets: number }[] }
+/** How a block's moulds fill one bed, with its length along the bed or turned across: whichever holds more. */
+export function bedRow(b: Block, input: BedInput): BedRow {
+  const bedL = input.length * 1000, bedW = input.width * 1000, g = Math.max(0, input.gap), f = footprint(b), beds = Math.max(1, Math.round(input.beds));
+  const fit = (along: number, across: number) => {
+    const lanes = Math.max(0, Math.floor((bedW - 2 * BED_EDGE + g) / (across + g))), perLane = Math.max(0, Math.floor((bedL - 2 * BED_END + g) / (along + g)));
+    return { lanes, perLane, capacity: lanes * perLane * beds, pitch: along + g, across };
+  };
+  const a = fit(f.along, f.across), c = fit(f.across, f.along), best = c.capacity > a.capacity ? c : a;
+  const have = input.moulds?.[b.id], perPour = have != null && have >= 0 ? Math.min(best.capacity, Math.floor(have)) : best.capacity;
+  return { id: b.id, qty: b.qty, turn: best === c ? "across" : "along", ...best, perPour };
+}
+/**
+ * The whole order poured bed by bed, in block order (F1, then F2, then F3). A pour fills the bed with one block type;
+ * when a type runs out part way, the next type fills the rest of that pour, each block taking its share of the bed
+ * (1 / what the bed holds of it), up to the moulds there are. Consecutive pours with the same contents are grouped.
+ */
 export function planBeds(input: BedInput, blocks: Block[] = BLOCK_IDS.map(block)): BedPlan {
-  const bedL = input.length * 1000, bedW = input.width * 1000, beds = Math.max(1, Math.round(input.beds)), W = blocks[0].W;
-  const lanes = Math.max(0, Math.floor((bedW - 500 + 400) / (W + 400)));
-  const rows = blocks.map(b => {
-    const along = Math.max(0, Math.floor((bedL - 500 + 20) / (b.L + 20))), perPour = lanes * along * beds;
-    return { id: b.id, qty: b.qty, along, perPour, pours: perPour ? Math.ceil(b.qty / perPour) : 0, m3: Math.min(perPour, b.qty) * order(b) };
-  });
-  const pours = rows.reduce((s, r) => s + r.pours, 0), days = pours * input.cycle;
+  const rows = blocks.map(b => bedRow(b, input));
+  const left = blocks.map(b => b.qty), pours: Pour[] = [];
+  const moulds = new Map<BlockId, number>();
+  let i = 0;
+  while (i < blocks.length) {
+    if (!left[i] || !rows[i].perPour) { i++; continue; }
+    let room = 1;
+    const items: { id: BlockId; count: number }[] = [];
+    for (let j = i; j < blocks.length && room > 1e-9; j++) {
+      if (!left[j] || !rows[j].perPour) continue;
+      const count = Math.min(left[j], rows[j].perPour, Math.floor(room * rows[j].capacity + 1e-9));
+      if (!count) break;
+      items.push({ id: blocks[j].id, count }); left[j] -= count; room -= count / rows[j].capacity;
+      moulds.set(blocks[j].id, Math.max(moulds.get(blocks[j].id) ?? 0, count));
+      if (left[j]) break;
+    }
+    const m3 = items.reduce((s, it) => s + it.count * order(blocks.find(b => b.id === it.id)!), 0), prev = pours[pours.length - 1];
+    if (prev && JSON.stringify(prev.items) === JSON.stringify(items)) prev.to++;
+    else pours.push({ n: (prev?.to ?? 0) + 1, to: (prev?.to ?? 0) + 1, items, m3 });
+  }
+  const pourCount = pours.length ? pours[pours.length - 1].to : 0, days = pourCount * input.cycle;
   return {
-    lanes, rows, qty: blocks.reduce((s, b) => s + b.qty, 0), pours, days, weeks: days / 6,
-    orderAll: blocks.reduce((s, b) => s + order(b) * b.qty, 0), netAll: blocks.reduce((s, b) => s + net(b) * b.qty, 0)
+    rows, pours, qty: blocks.reduce((s, b) => s + b.qty, 0), pourCount, days, weeks: days / 6,
+    orderAll: blocks.reduce((s, b) => s + order(b) * b.qty, 0), netAll: blocks.reduce((s, b) => s + net(b) * b.qty, 0),
+    moulds: blocks.filter(b => moulds.has(b.id)).map(b => ({ id: b.id, count: moulds.get(b.id)!, magnets: moulds.get(b.id)! * magnets(b).total }))
   };
 }
 
@@ -238,6 +285,14 @@ export const STEPS: Step[] = [
     check: ["Cylinder result recorded", "Block checked and photographed"], kit: "2.5 t clutches, slings, bearers" }
 ];
 export const LIFT_STEP = STEPS.length - 1;
+/** The inspection and test plan: each step's point (H: hold, no further work until signed; R: checked and recorded)
+ *  and the record that shows it was done. The lift is held too: no lift before the cylinders reach the strength. */
+export const ITP: { point: "H" | "R"; record: string }[] = [
+  { point: "R", record: "Daily bed check" }, { point: "R", record: "Set-out check" }, { point: "R", record: "Mould check" }, { point: "R", record: "Mould check" },
+  { point: "R", record: "Cage check against the bar schedule" }, { point: "R", record: "Cover check" }, { point: "R", record: "Cast-in check" },
+  { point: "H", record: "Pre-pour sign-off, photos" }, { point: "R", record: "Docket, slump, cylinder numbers" }, { point: "R", record: "Pour record: block ID and date" },
+  { point: "R", record: "Strip record, photos" }, { point: "H", record: "Cylinder result, lift record" }
+];
 /** A step's wording with the block's own figures in it. */
 export const fill = (text: string, b: Block) => text.replace("{ORDER}", order(b).toFixed(2)).replace("{NET}", net(b).toFixed(3)).replace("{W}", String(b.W));
 

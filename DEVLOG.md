@@ -2,6 +2,24 @@
 
 Newest entry first. Each scheduled run appends one entry at the top.
 
+## 2026-11-30 · interactive session (3) · backlog #45c: the production plan in engineering style, XReo's 36 × 2.4 m bed
+
+**Done:** Baji: "More professional please the precast with full on engineering style and the 3d style please, the 3d style looks too cartoony, also i have an 36m by 2.4m precast bed, how many can i cast in each go".
+
+- **The bed (`footings.ts`):** the planner now lays out each mould as it stands on the bed, magnets included (`footprint`: block + 2 × 216 across, + 2 × 226 along; F1 3102 × 1332, F2 1952 × 1332, F3 1652 × 1332), with 250 clear at the bed's ends, 100 to its edges and a working gap between moulds (default 100). Each block lies lengthways or turned across, whichever holds more (`bedRow`). Pours go in block order; when a type runs out, the next fills the rest of that pour by its share of the bed; equal pours are grouped. A "moulds you have" input caps a pour. `BED_DEFAULT` is XReo's bed, 36 × 2.4 m:
+  - F1 11 a pour (one row lengthways; two rows need 2 × 1332 + 100 > 2,200); F2 and F3 24 a pour, turned across (17 / 20 lengthways). No gap: 11 / 26 / 26.
+  - The 300 blocks: pours 1–20 11 × F1, 21 8 × F1 + 6 × F2, 22–23 24 × F2, 24 10 × F2 + 8 × F3: **24 pours**, 72 working days at 3 days a pour, 24 at 1.
+  - A full bed takes 11 F1 moulds (154 magnets) or 24 F2 moulds (336 magnets).
+- **The 3D (`mould-scene.ts`):** replaces the studio render of the entry below (it kept the orange magnets, yellow bridges and red / blue cage Baji called cartoony); that entry's label and measurement positions in `footings.ts` are kept, and the camera still cannot go under the bed. An orthographic camera fitted to what the step shows, with iso / plan / side / end views (kept when the step changes; refitted on resize); ACES tone mapping, a `RoomEnvironment` studio, a soft-shadow sun and a shadow catcher; physically based steel (bed plate on its frame, laid as on the 2.4 m bed), shutters, charcoal magnets with red buttons, galvanised bridges and cast-ins, black rebar, concrete glossy wet then matt cured (seeded mottle textures); thin edge lines on the steelwork; over it leader callouts (dot, leader, shoulder, boxed upper-case label), dimensions with arrowheads and extension lines, an axis triad (x along, y across, z up) and, in the flat views, a scale bar. `setView`, `state().view`.
+- **The drawings (`drawings.ts`):** sheets on white paper with a border and title strip (title, block, units, drawing number), line weights, steel and rubber hatches, concrete stipple, centre lines, a section mark, phantom bridges, leader notes, arrowed dimensions. Section A–A cuts the engine's cage at the anchor: the lig set drawn along its path, the bars as dots. Balloons 1–10 with leaders. A new bed layout sheet draws every mould of one pour. Each sheet is as tall as it needs at its width (`naturalHeight`).
+- **The page (`ProductionPlan.tsx`):** a document: title block (block, quantity, cage, concrete, mould, lifting, bed, units), 01 Production sequence (3D, step list with hold points, the step as a method-statement row: activity, method, acceptance criteria, resources, point), 02 Mould and shuttering, 03 Mould drawings, 04 Concrete, 05 Bed layout and programme (inputs, figures, the bed sheet, how each block fills the bed, the pour schedule, moulds needed), 06 Inspection and test plan (`ITP`: hold at the pre-pour check and the lift, a record for every step), 07 Scope of supply. Print / PDF button with a print stylesheet.
+- **Tests:** `footings.test.ts` (11: footprints, the 36 × 2.4 m plan and its pour schedule, gap, moulds, two beds, a 3.5 m bed turning F1 across, too narrow; the ITP; sheet text and heights; the section cutting the cage). `e2e/production.mjs` updated (painted pixels against the light viewport; hold points; Dims; plan view; ITP; the bed plan, pour schedule and bed sheet; 6 F1 moulds; a 24 m bed).
+
+**Check:** `@xstruc/web: Tests 21 passed` · `Tasks: 10 successful, 10 total` · `e2e production: OK (F1 cast step by step, hold point, pour, plan view, lift, kit, drawings, ITP, 36 × 2.4 m bed plan, moulds, F2, phone width)` (run with a local Chrome). Looked at steps 1, 3, 6, 7, 9, 12 (iso), 7 in plan and side, every sheet for F1 and F2, the whole page, and a 390 px phone.
+
+**Parked:** nothing new. The 100 gap and 250 / 100 bed clearances are the planner's defaults, inputs on the page; the magnet and mould figures stay indicative.
+
+**Next run:** unchanged (44b or 43g); 45a / 45b when Baji wants them.
 ## 2026-11-30 · interactive session (2) · #45: the production page's 3D view rendered as a studio shot
 
 **Done:** Baji, on seeing the page: "more professional rendering please". The 3D view was flat: two plain lights, no shadows, plain colours, heavy outlined figures. `components/production/mould-scene.ts` now renders it properly.

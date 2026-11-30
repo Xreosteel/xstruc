@@ -1,8 +1,8 @@
 // The production plan's figures for the sample footing blocks: the cage is the engine's, the mould and bed sums are
 // the plan's own. The expected numbers are the plan's as first issued (F1–F3, 300 blocks, a 12 × 3.5 m bed).
 import { describe, expect, it } from "vitest";
-import { BED_DEFAULT, BLOCK_IDS, STEPS, block, chairsAt, cutList, dims3, fill, gross, kit, labels, magnetCheck, magnets, mass, net, order, planBeds, sideRibs } from "./footings";
-import { bedSvg, endShutterSvg, planSvg, sectionSvg, sideShutterSvg } from "./drawings";
+import { BED_DEFAULT, BLOCK_IDS, ITP, STEPS, block, chairsAt, cutList, dims3, fill, footprint, gross, kit, labels, magnetCheck, magnets, mass, net, order, planBeds, sideRibs } from "./footings";
+import { bedSvg, endShutterSvg, naturalHeight, planSvg, sectionSvg, sideShutterSvg } from "./drawings";
 
 const [F1, F2, F3] = BLOCK_IDS.map(block);
 
@@ -61,18 +61,30 @@ describe("the mould", () => {
 });
 
 describe("the bed planner", () => {
-  it("plans the 300 blocks on one 12 × 3.5 m bed", () => {
+  it("lays the moulds, magnets and all, on XReo's 36 × 2.4 m bed", () => {
+    expect([footprint(F1), footprint(F2), footprint(F3)]).toEqual([{ along: 3102, across: 1332 }, { along: 1952, across: 1332 }, { along: 1652, across: 1332 }]);
     const p = planBeds(BED_DEFAULT);
-    expect(p.lanes).toBe(2);
-    expect(p.rows.map(r => [r.id, r.perPour, r.pours])).toEqual([["F1", 8, 29], ["F2", 14, 5], ["F3", 18, 1]]);
-    expect([p.qty, p.pours, p.days]).toEqual([300, 35, 105]);
-    expect(p.weeks).toBeCloseTo(17.5);
+    // F1 lengthways, one row (two rows need 2 × 1332 + 100 > 2,400 − 200); F2 and F3 hold more turned across the bed
+    expect(p.rows.map(r => [r.id, r.turn, r.lanes, r.perLane, r.perPour])).toEqual([["F1", "along", 1, 11, 11], ["F2", "across", 1, 24, 24], ["F3", "across", 1, 24, 24]]);
+    // part pours share the bed: the last F1 pour takes 6 F2, the last F2 pour takes the 8 F3
+    expect(p.pours.map(q => [q.n, q.to, q.items.map(it => `${it.count}${it.id}`).join("+")])).toEqual([[1, 20, "11F1"], [21, 21, "8F1+6F2"], [22, 23, "24F2"], [24, 24, "10F2+8F3"]]);
+    expect([p.qty, p.pourCount, p.days]).toEqual([300, 24, 72]);
+    expect(p.pours.flatMap(q => Array(q.to - q.n + 1).fill(q.items)).flat().reduce((s, it) => s + it.count, 0)).toBe(300);
+    expect(p.moulds).toEqual([{ id: "F1", count: 11, magnets: 154 }, { id: "F2", count: 24, magnets: 336 }, { id: "F3", count: 8, magnets: 96 }]);
+    expect(p.pours[0].m3).toBeCloseTo(11 * order(F1), 6);
     expect(p.orderAll).toBeGreaterThan(p.netAll);
   });
-  it("goes faster with more beds and a shorter cycle, and says when the bed is too narrow", () => {
-    const p = planBeds({ length: 12, width: 3.5, beds: 2, cycle: 1 });
-    expect(p.rows[0].perPour).toBe(16); expect(p.days).toBe(p.pours);
-    expect(planBeds({ ...BED_DEFAULT, width: 1.2 })).toMatchObject({ lanes: 0, pours: 0 });
+  it("follows the gap, the moulds there are, more beds, the cycle, and says when the bed is too narrow", () => {
+    expect(planBeds({ ...BED_DEFAULT, gap: 0 }).rows.map(r => r.perPour)).toEqual([11, 26, 26]);
+    const few = planBeds({ ...BED_DEFAULT, moulds: { F1: 6 } });
+    expect(few.rows[0]).toMatchObject({ capacity: 11, perPour: 6 });
+    expect(few.pours[0].items).toEqual([{ id: "F1", count: 6 }]);
+    const two = planBeds({ ...BED_DEFAULT, beds: 2, cycle: 1 });
+    expect(two.rows[0].perPour).toBe(22); expect(two.days).toBe(two.pourCount);
+    const wide = planBeds({ ...BED_DEFAULT, width: 3.5 });
+    // on a 3.5 m bed two rows of F1 fit lengthways (22), but turned across one row holds 24
+    expect(wide.rows[0]).toMatchObject({ turn: "across", lanes: 1, perPour: 24 });
+    expect(planBeds({ ...BED_DEFAULT, width: 1.2 })).toMatchObject({ pourCount: 0, pours: [] });
   });
 });
 
@@ -80,6 +92,8 @@ describe("the steps", () => {
   it("are twelve, with one hold point before the pour", () => {
     expect(STEPS).toHaveLength(12);
     expect(STEPS.map((s, i) => (s.hold ? i : -1)).filter(i => i >= 0)).toEqual([7]);
+    expect(ITP).toHaveLength(12);
+    expect(ITP.map((t, i) => (t.point === "H" ? i : -1)).filter(i => i >= 0)).toEqual([7, 11]);
     expect(STEPS[8].show.conc).toBe("pour");
     expect(fill(STEPS[8].todo[0], F1)).toContain("Order 0.87 m³ per block (0.824 m³ net");
     expect(fill(STEPS[1].todo[0], F1)).toContain("length × 900");
@@ -96,16 +110,25 @@ describe("the steps", () => {
 });
 
 describe("the drawings", () => {
-  it("are complete SVG markup with their key dimensions", () => {
-    for (const b of [F1, F2, F3]) for (const svg of [planSvg(b, 600, 430), sectionSvg(b, 600, 430), sideShutterSvg(b, 600, 300), endShutterSvg(b, 600, 300), bedSvg(b, planBeds(BED_DEFAULT), 12000, 3500, 600, 260)]) {
+  it("are complete SVG sheets with their key dimensions", () => {
+    for (const b of [F1, F2, F3]) for (const svg of [planSvg(b, 600, 430), sectionSvg(b, 600, 430), sideShutterSvg(b, 600, 300), endShutterSvg(b, 600, 300), bedSvg(b, planBeds(BED_DEFAULT).rows[BLOCK_IDS.indexOf(b.id)], 36000, 2400, 100, 1000, 250)]) {
       expect(svg).not.toMatch(/NaN|undefined|Infinity/);
-      expect(svg.length).toBeGreaterThan(300);
+      expect(svg).toMatch(/<pattern id="\w+-conc"/);
     }
-    expect(planSvg(F1, 600, 430)).toContain(">2650 inside<");
-    expect(planSvg(F1, 600, 430)).toContain("3102 overall on the bed");
-    expect(planSvg(F1, 600, 430)).toContain("pin 98 from end, 200 from side");
-    expect(sectionSvg(F2, 600, 430)).toContain(">500 lig<");
-    expect(sectionSvg(F2, 600, 430)).toContain("1332 overall");
-    expect(sideShutterSvg(F1, 600, 300)).toContain("2810 side shutter");
+    expect(planSvg(F1, 600, 430)).toContain(">2650 INSIDE<");
+    expect(planSvg(F1, 600, 430)).toContain("3102 OVERALL ON THE BED");
+    expect(planSvg(F1, 600, 430)).toContain("PIN 98 / 200");
+    expect(planSvg(F1, 900, 430)).toContain(">F1 · 2650 × 900 × 350<");
+    expect(sectionSvg(F2, 600, 430)).toContain(">500<");
+    expect(naturalHeight("plan", F1, 1000)).toBeLessThan(naturalHeight("plan", F2, 1000));
+    expect(naturalHeight("bed", F1, 1000, [36000, 2400])).toBeLessThan(250);
+    expect(sectionSvg(F2, 600, 430)).toContain("1332 OVERALL");
+    expect(sideShutterSvg(F1, 600, 300)).toContain("2810 SIDE SHUTTER");
+    expect(bedSvg(F1, planBeds(BED_DEFAULT).rows[0], 36000, 2400, 100, 1000, 250)).toContain("11 MOULDS @ 3202 (3102 + 100 GAP)");
+  });
+  it("cut the engine's cage in the section: a lig drawn along its path and the bars as dots", () => {
+    const svg = sectionSvg(F1, 700, 470);
+    expect((svg.match(/<polyline points=/g) ?? []).length).toBeGreaterThanOrEqual(1);
+    expect((svg.match(/<circle [^>]*r="[\d.]+" fill="#1b2026"\/>/g) ?? []).length).toBeGreaterThanOrEqual(8);
   });
 });
