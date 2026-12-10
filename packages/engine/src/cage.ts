@@ -3,7 +3,9 @@
 // transformer) is often detailed this way. Coordinates are in millimetres: x along the block (0 … length), y across it
 // (0 … width), z up from its underside. Every size, bar and detail is an input. The examples (CAGE_EXAMPLES F1, F2, F3)
 // are XReo's sample cages for a real job, set out and bent as XReo's sample cage sheet has them (Rev A, 25 Nov 2026),
-// and they reproduce its schedule: F1 64 pieces 81.40 kg, F2 22 pieces 55.33 kg, F3 20 pieces 47.35 kg.
+// except the cogs: XReo makes them 160 outside on F1 and 400 on F2 and F3 (Baji, 10 Dec 2026; the sheet had full-depth
+// cogs, 230 and 480, whose top-bar cogs ran into the bottom bars' bends). Schedule: F1 64 pieces 80.16 kg, F2 22 pieces
+// 52.80 kg, F3 20 pieces 44.82 kg.
 //
 // Set-out, as the sample sheet draws it:
 // - Ligs: the centreline sits at cover + d/2 from each face, bent on a 4d pin (AS 3600 Cl 17.2.3.2, fitments of D500N).
@@ -62,43 +64,45 @@ const ITEMS: CageInput["items"] = [
 ];
 const ANCHOR = (L: number): CageInput["anchors"] => ({ name: "Swift lift anchor 2.5 t (2FA090H)", at: [300, L - 300], y: null, length: 110, dia: 14, recess: 15, note: "On the width centreline, 300 min from each end. Lift at 25 MPa or more.", supply: "By others unless agreed" });
 const PIN = { name: "Galvanised R16 locator pin", dia: 16, embed: 200, proud: 75, clear: 50, supply: "By others unless agreed" };
-const COGS = (c: number) => "Cogs: the drawing says \"standard cog\"; full-depth cogs (" + c + " outside) are used instead, which are longer than standard. Top and bottom cogs sit side by side.";
+// The cog lengths are XReo's (Baji, 10 Dec 2026). The standard cog is the engine's (bending.ts, AS 3600 Cl 13.1.2.7): N12 169, N16 202 outside.
+const COGS = (c: number, std: number) => "Cogs: the drawing says \"standard cog\"; XReo makes them " + c + " outside, top and bottom cogs side by side, the top bars' cogs clear of the bottom bars' bends. "
+  + (c < std ? "That is " + (std - c) + " under the AS 3600 standard cog for this bar (" + std + " outside): confirm with the engineer (" + Math.ceil(std / 10) * 10 + " also clears the bends)." : "That is longer than the AS 3600 standard cog for this bar (" + std + " outside).");
 
 /** XReo's sample cages (see the module comment). The holds are the sample sheet's hold points before the inspection. */
 export const CAGE_EXAMPLES: Record<"F1" | "F2" | "F3", CageInput> = {
   F1: {
     kind: "cage", name: "F1 footing", length: 2650, width: 900, depth: 350, cover: 50,
-    bottom: "5N12", top: "5N12", cog: 230, ligs: "N12-150", tailDb: 10, ligFirst: null, ties: "outer", midTop: 510,
+    bottom: "5N12", top: "5N12", cog: 160, ligs: "N12-150", tailDb: 10, ligFirst: null, ties: "outer", midTop: 510,
     anchors: ANCHOR(2650),
     pins: { ...PIN, at: [[98, 200]], qty: "Per layout (1 or 2)", note: "200 min embedment, about 75 above the top, 50 clear to the reo ±10. Hold only with galvanised steel." },
     items: ITEMS,
     holds: [
       "Ligs and ties: the drawing calls for N10; they are made in N12 because XReo does not stock N10. Get the engineer's OK in writing (for N10, change the ligs to N10-150).",
       "Ties: \"3N10-150 LIGS\" is read from the section as 1 closed lig + 2 single-leg ties per set. Confirm with the engineer.",
-      COGS(230)
+      COGS(160, 169)
     ]
   },
   F2: {
     kind: "cage", name: "F2 footing", length: 1500, width: 900, depth: 600, cover: 50,
-    bottom: "5N16", top: "5N16", cog: 480, ligs: "N12-300", tailDb: 10, ligFirst: null, ties: "middle", midTop: 490,
+    bottom: "5N16", top: "5N16", cog: 400, ligs: "N12-300", tailDb: 10, ligFirst: null, ties: "middle", midTop: 490,
     anchors: ANCHOR(1500),
     pins: { ...PIN, at: [[200, 324]], qty: "Per the footing plan", note: "200 min embedment, about 75 above the top, 50 clear to the reo ±10. Shown at a typical position only." },
     items: ITEMS,
     holds: [
       "Ties: \"N12-300 LIGS\" has no count. It is read from the section as 1 closed lig + 1 single-leg tie on the middle bars per set. Confirm with the engineer.",
-      COGS(480),
+      COGS(400, 202),
       "Middle top bar: moved 40 off centre to clear the lift anchor. Confirm the anchor type and length.",
       "Locator pins: the plan puts them near the ends, between the first two lig sets. Check they still get 50 clear to the bars once their positions are confirmed."
     ]
   },
   F3: {
     kind: "cage", name: "F3 footing", length: 1200, width: 900, depth: 600, cover: 50,
-    bottom: "5N16", top: "5N16", cog: 480, ligs: "N12-300", tailDb: 10, ligFirst: null, ties: "middle", midTop: 490,
+    bottom: "5N16", top: "5N16", cog: 400, ligs: "N12-300", tailDb: 10, ligFirst: null, ties: "middle", midTop: 490,
     anchors: ANCHOR(1200), pins: null,
     items: ITEMS,
     holds: [
       "Ties: \"N12-300 LIGS\" has no count. It is read from the section as 1 closed lig + 1 single-leg tie on the middle bars per set. Confirm with the engineer.",
-      COGS(480),
+      COGS(400, 202),
       "Middle top bar: moved 40 off centre to clear the lift anchor. Confirm the anchor type and length.",
       "Anchors and ligs: check the lig sets next to the anchors once the anchor positions are confirmed."
     ]
@@ -232,7 +236,7 @@ export function buildCage(input: Partial<CageInput>) {
     b.len = Math.ceil((bent ? bent.len : cutLength(b.pts, g, hookEnds)) / 5) * 5;
     b.kg = (b.len / 1000) * (KGM[type + size] || 0);
     if (bent) { b.code = bent.code; b.shapeName = "hook both ends"; b.dims = bent.dims; b.dimStr = bent.dims.map(d => d[0] + " " + d[1]).join(" · "); b.flags = []; }
-    else { const cl = classify(b, g); b.code = cl.code; b.shapeName = cl.name; b.dims = cl.dims; b.dimStr = cl.dimStr; b.flags = cl.flags; }
+    else { const cl = classify(b, g); b.code = cl.code; b.shapeName = cl.name; b.dims = cl.dims; b.dimStr = cl.dimStr; b.flags = cl.flags.map(f => f.replace(" because the slab depth does not allow it", ", as set for this cage")); }
     bars.push(b); run.bars.push(b);
     return b;
   };

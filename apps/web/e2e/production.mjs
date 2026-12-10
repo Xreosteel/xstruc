@@ -37,7 +37,7 @@ const state = () => page.evaluate(() => window.xstrucMould.state());
 // step 1 of F1: the bed and the release, the header's figures from the engine's cage
 const s1 = await state(), meta = await text("[data-testid=production-meta]"), ink1 = await painted();
 console.log("F1 step 1:", JSON.stringify({ ...s1, ink: +ink1.toFixed(3), meta }));
-if (!/2650 × 900 × 350/.test(meta) || !/228 blocks/.test(meta) || !/64 bars, 81\.40 kg/.test(meta)) await fail("the header should give F1's block, quantity and cage: " + meta);
+if (!/2650 × 900 × 350/.test(meta) || !/228 blocks/.test(meta) || !/64 bars, 80\.16 kg/.test(meta)) await fail("the header should give F1's block, quantity and cage: " + meta);
 if (s1.bars !== 64 || s1.step !== 0 || s1.shown.includes("cage") || !s1.shown.includes("rel") || s1.labels !== 2 || s1.dims !== 2 || ink1 < 0.05) await fail("step 1 should show the bed and release only, with 2 labels and 2 measurements");
 if (!/Step 01 of 12/i.test(await text("[data-testid=step-badge]"))) await fail("the badge should say step 01 of 12");
 await page.screenshot({ path: out + "/production-f1-step1.png", fullPage: true });
@@ -53,7 +53,7 @@ if (!/Step 08 · Hold point/i.test(await text("[data-testid=step-badge]"))) awai
 await page.keyboard.press("ArrowRight");
 await page.waitForTimeout(1500);
 const card = await text("[data-testid=step-card]");
-if (!/Pour and vibrate/.test(card) || !/Order 0\.87 m³ per block \(0\.824 m³ net/.test(card)) await fail("step 9 should give F1's concrete order: " + card.slice(0, 200));
+if (!/Pour and vibrate/.test(card) || !/Order 0\.87 m³ per block \(0\.825 m³ net/.test(card)) await fail("step 9 should give F1's concrete order: " + card.slice(0, 200));
 if (!(await state()).shown.includes("conc")) await fail("step 9 should show the concrete");
 await page.screenshot({ path: out + "/production-f1-pour.png" });
 
@@ -112,7 +112,7 @@ await page.waitForFunction(() => window.xstrucMould.state().block === "F2");
 await page.waitForTimeout(600);
 const f2 = await state(), title = await text("[data-testid=production-title]"), meta2 = await text("[data-testid=production-meta]");
 console.log("F2:", JSON.stringify({ ...f2, title, meta: meta2 }));
-if (!/#f2$/.test(page.url()) || !/footing F2 — transformer/.test(title) || !/22 bars, 55\.33 kg/.test(meta2) || f2.bars !== 22) await fail("F2 should load with its cage");
+if (!/#f2$/.test(page.url()) || !/footing F2 — transformer/.test(title) || !/22 bars, 52\.80 kg/.test(meta2) || f2.bars !== 22) await fail("F2 should load with its cage");
 await page.click("[data-testid=steps] >> text=Set the anchors and pins");
 await page.waitForTimeout(700);
 await page.screenshot({ path: out + "/production-f2-anchors.png", fullPage: true });

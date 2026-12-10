@@ -2,6 +2,20 @@
 
 Newest entry first. Each scheduled run appends one entry at the top.
 
+## 2026-12-10 · interactive session · #44: XReo's cog lengths on the sample cages (engine 1.2.1)
+
+**Done:** Baji: "Cogs on f2 and f3 should be 400", "f1 should be 160". `CAGE_EXAMPLES`: F1 `cog: 230` → 160, F2 and F3 480 → 400, top and bottom bars alike. The sheet's full-depth cogs ran the top bars' cogs into the bottom bars' bends (the engine's clash warning said stop them at 170 / 410 or less); the new lengths clear them, so that warning is gone from all three.
+
+- **Schedule:** F1 64 pieces **80.16 kg** (B1 N12 LL 2820, B2 2795), F2 22 pieces **52.80 kg** (B1 N16 LL 2130, B2 2095), F3 20 pieces **44.82 kg** (B1 1830, B2 1795). Ligs, ties and set-out unchanged. F1 with N10 ligs 62.70 kg.
+- **Hold point (the cogs):** now says XReo's length and how it compares with the AS 3600 standard cog (`bending.ts`: N12 169, N16 202 outside). F2 / F3's 400 is longer than standard; **F1's 160 is 9 under it**, so the hold asks the engineer to confirm (170 also clears the bends). The cage bars' cog flag no longer gives the slab-depth reason (wrong for a cage); it reads "as set for this cage".
+- **Tests:** `cage.test.js` (the new marks and weights; the clash kept as a check at the sheet's 230 / 480; the F1 hold and flag); `footings.test.ts` (net concrete 0.825 m³ with less steel); `e2e/demo.mjs`, `jobs.mjs`, `production.mjs` (the new weights). Golden set re-pinned, engine 1.2.1.
+
+**Check:** `@xstruc/engine: # pass 35` · `@xstruc/web: Tests 21 passed` · `Tasks: 10 successful, 10 total` · `e2e demo: OK` · `e2e jobs: OK` · `e2e production: OK` (local Chrome).
+
+**Parked:** F1's 160 cog against the standard cog (169): with the engineer, through the hold point.
+
+**Next run:** unchanged (44b or 43g).
+
 ## 2026-11-30 · interactive session (3) · backlog #45c: the production plan in engineering style, XReo's 36 × 2.4 m bed
 
 **Done:** Baji: "More professional please the precast with full on engineering style and the 3d style please, the 3d style looks too cartoony, also i have an 36m by 2.4m precast bed, how many can i cast in each go".

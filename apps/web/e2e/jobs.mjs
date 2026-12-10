@@ -73,7 +73,7 @@ await page.click("button:has-text('Create')");
 await page.waitForURL(/\/job\/[^/]+\/[^/]+$/);
 await page.waitForFunction(() => window.xstrucViewer && window.xstrucViewer.data() && window.xstrucViewer.data().kind === "cage", null, { timeout: 20000 }).catch(() => fail("the footing cage should build"));
 const cageStats = await page.textContent("[data-testid=run-stats]");
-if (!/Bars22/.test(cageStats) || !/55\.33/.test(cageStats)) await fail("cage F2 should have 22 bars and 55.33 kg: " + cageStats);
+if (!/Bars22/.test(cageStats) || !/kg52\.8/.test(cageStats)) await fail("cage F2 should have 22 bars and 52.80 kg: " + cageStats);
 
 // a floor from a drawing: the sample plan is read step by step and built
 await page.goto(projectUrl);

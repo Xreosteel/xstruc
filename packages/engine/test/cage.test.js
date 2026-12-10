@@ -1,15 +1,16 @@
-// Footing cages (#44): the sample cages F1–F3 reproduce XReo's sample cage sheet (Rev A) mark for mark, the bars sit
+// Footing cages (#44): the sample cages F1–F3 reproduce XReo's sample cage sheet (Rev A) mark for mark, with the cogs XReo
+// makes (F1 160, F2 and F3 400 outside; Baji, 10 Dec 2026; the sheet had 230 and 480), the bars sit
 // inside the concrete where the sheet sets them out, and the checks (clashes, pin clearance, bad inputs) work.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildModel, CAGE_EXAMPLES, canonicalOutput } from "../src/index.ts";
 
 const sheet = {
-  F1: { kg: 81.40, pieces: 64, marks: { B1: ["N12", "LL", 2960, 5, 13.14], B2: ["N12", "LL", 2935, 5, 13.03], L1: ["N12", "T", 2335, 18, 37.32], T1: ["N12", "HH", 560, 36, 17.90] },
+  F1: { kg: 80.16, pieces: 64, marks: { B1: ["N12", "LL", 2820, 5, 12.52], B2: ["N12", "LL", 2795, 5, 12.41], L1: ["N12", "T", 2335, 18, 37.32], T1: ["N12", "HH", 560, 36, 17.90] },
         ligs: [82, 228, 374, 521, 667, 813, 959, 1106, 1252, 1398, 1544, 1691, 1837, 1983, 2129, 2276, 2422, 2568], bottom: [73, 262, 450, 638, 827], top: [73, 262, 510, 638, 827] },
-  F2: { kg: 55.33, pieces: 22, marks: { B1: ["N16", "LL", 2290, 5, 18.09], B2: ["N16", "LL", 2255, 5, 17.81], L1: ["N12", "T", 2835, 6, 15.10], T1: ["N12", "HH", 810, 6, 4.32] },
+  F2: { kg: 52.80, pieces: 22, marks: { B1: ["N16", "LL", 2130, 5, 16.83], B2: ["N16", "LL", 2095, 5, 16.55], L1: ["N12", "T", 2835, 6, 15.10], T1: ["N12", "HH", 810, 6, 4.32] },
         ligs: [90, 354, 618, 882, 1146, 1410], bottom: [75, 262, 450, 638, 825], top: [75, 262, 490, 638, 825] },
-  F3: { kg: 47.35, pieces: 20, marks: { B1: ["N16", "LL", 1990, 5, 15.72], B2: ["N16", "LL", 1955, 5, 15.44], L1: ["N12", "T", 2835, 5, 12.59], T1: ["N12", "HH", 810, 5, 3.60] },
+  F3: { kg: 44.82, pieces: 20, marks: { B1: ["N16", "LL", 1830, 5, 14.46], B2: ["N16", "LL", 1795, 5, 14.18], L1: ["N12", "T", 2835, 5, 12.59], T1: ["N12", "HH", 810, 5, 3.60] },
         ligs: [90, 345, 600, 855, 1110], bottom: [75, 262, 450, 638, 825], top: [75, 262, 490, 638, 825] }
 };
 
@@ -32,7 +33,7 @@ test("F1, F2 and F3 reproduce the sample sheet's schedule and set-out", () => {
   }
   // the sheet's dims: outside lengths, 800 × 250 ligs, 250 ties
   const M = buildModel(CAGE_EXAMPLES.F1), dims = Object.fromEntries(M.marks.map(m => [m.mark, m.dimStr]));
-  assert.deepEqual(dims, { B1: "A 2550 · C 230", B2: "A 2526 · C 230", L1: "A 800 · B 250", T1: "A 250" });
+  assert.deepEqual(dims, { B1: "A 2550 · C 160", B2: "A 2526 · C 160", L1: "A 800 · B 250", T1: "A 250" });
 });
 
 test("the sheet's N10 alternative: L1 cut 2300, T1 cut 510", () => {
@@ -70,13 +71,23 @@ test("bars sit inside the block with cover; corner bars sit in the lig bends", (
 
 test("the checks: clashes, pin clearance, bad inputs", () => {
   const F1 = buildModel(CAGE_EXAMPLES.F1);
-  // full-depth top cogs at the same set-out as the bottom bars run into the bottom bars' bends (the moved middle bar does not)
-  const clash = F1.warnings.find(w => w.startsWith("Bars clash"));
+  // full-depth top cogs (the sheet's 230) at the same set-out as the bottom bars run into the bottom bars' bends (the moved
+  // middle bar does not); XReo's 160 and the standard 170 clear them
+  const full = buildModel({ ...CAGE_EXAMPLES.F1, cog: 230 });
+  const clash = full.warnings.find(w => w.startsWith("Bars clash"));
   assert.match(clash, /B2 into B1, 4 pairs of bars/);
   assert.match(clash, /Stop the B2 cogs at 170 outside or less/);
-  assert.ok(!F1.warnings.some(w => /clash: (L1|T1)/.test(w)), "ligs and ties clear of each other and the bars");
+  assert.ok(!full.warnings.some(w => /clash: (L1|T1)/.test(w)), "ligs and ties clear of each other and the bars");
   const short = buildModel({ ...CAGE_EXAMPLES.F1, cog: 170 });
   assert.ok(!short.warnings.some(w => w.startsWith("Bars clash")), "170 cogs clear the bends");
+  assert.ok(!F1.warnings.some(w => w.startsWith("Bars clash")), "160 cogs clear the bends");
+  for (const k of ["F2", "F3"]) {
+    assert.match(buildModel({ ...CAGE_EXAMPLES[k], cog: 480 }).warnings.find(w => w.startsWith("Bars clash")), /Stop the B2 cogs at 410 outside or less/);
+    assert.ok(!buildModel(CAGE_EXAMPLES[k]).warnings.some(w => w.startsWith("Bars clash")), k + ": 400 cogs clear the bends");
+  }
+  // F1's 160 is under the AS 3600 standard cog for N12 (169): the hold and the bar flag say so
+  assert.ok(F1.warnings.some(w => /XReo makes them 160 outside.*9 under the AS 3600 standard cog for this bar \(169 outside\)/.test(w)));
+  assert.deepEqual(F1.marks.find(m => m.mark === "B1").flags, ["end cog 160 is shorter than the AS 3600 standard cog (169 outside), as set for this cage"]);
   assert.ok(F1.warnings.some(w => /Locator pin at 98, 200: it touches the L1 at 82/.test(w)), "the pin by the first lig set");
   // the holds travel with the model; cast-ins listed
   assert.ok(F1.warnings.some(w => w.startsWith("Ligs and ties: the drawing calls for N10")));

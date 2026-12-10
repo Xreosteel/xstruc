@@ -10,7 +10,7 @@ describe("the blocks", () => {
   it("take their size and cage from the engine's sample cages", () => {
     expect([F1.L, F1.W, F1.H, F1.cover]).toEqual([2650, 900, 350, 50]);
     expect([F1.pieces, F2.pieces, F3.pieces]).toEqual([64, 22, 20]);
-    expect([F1.kg, F2.kg, F3.kg].map(k => k.toFixed(2))).toEqual(["81.40", "55.33", "47.35"]);
+    expect([F1.kg, F2.kg, F3.kg].map(k => k.toFixed(2))).toEqual(["80.16", "52.80", "44.82"]);
     expect(F1.ligX).toHaveLength(18);
     expect([F1.ligX[0], F1.ligX[17]]).toEqual([82, 2568]);
     expect(F2.ligX).toEqual([90, 354, 618, 882, 1146, 1410]);
@@ -22,7 +22,7 @@ describe("the blocks", () => {
   });
   it("hold the concrete the plan gives", () => {
     expect(gross(F1).toFixed(3)).toBe("0.835");
-    expect(net(F1).toFixed(3)).toBe("0.824");
+    expect(net(F1).toFixed(3)).toBe("0.825");
     expect(order(F1).toFixed(2)).toBe("0.87");
     expect(mass(F1).toFixed(2)).toBe("2.05");
     expect([gross(F2), gross(F3)].map(v => v.toFixed(3))).toEqual(["0.810", "0.648"]);
@@ -95,7 +95,7 @@ describe("the steps", () => {
     expect(ITP).toHaveLength(12);
     expect(ITP.map((t, i) => (t.point === "H" ? i : -1)).filter(i => i >= 0)).toEqual([7, 11]);
     expect(STEPS[8].show.conc).toBe("pour");
-    expect(fill(STEPS[8].todo[0], F1)).toContain("Order 0.87 m³ per block (0.824 m³ net");
+    expect(fill(STEPS[8].todo[0], F1)).toContain("Order 0.87 m³ per block (0.825 m³ net");
     expect(fill(STEPS[1].todo[0], F1)).toContain("length × 900");
   });
   it("have labels and measurements for every block", () => {
