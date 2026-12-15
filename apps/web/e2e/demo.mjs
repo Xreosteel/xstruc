@@ -12,10 +12,10 @@ const server = spawn("npx", ["next", "start", "-p", String(port)], { cwd: new UR
 const fail = async msg => { console.error("e2e demo: FAIL\n  " + msg); server.kill(); process.exit(1); };
 for (let i = 0; ; i++) { try { if ((await fetch("http://127.0.0.1:" + port + "/demo")).ok) break; } catch {} if (i > 60) await fail("next start did not come up"); await new Promise(r => setTimeout(r, 500)); }
 
-const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 1400, height: 950 } });
 const errors = [];
-page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+page.on("console", m => { if (m.type() === "error" && !/favicon\.ico/.test(m.location().url)) errors.push(m.text()); });   // a full Chrome asks for /favicon.ico
 page.on("pageerror", e => errors.push(e.message));
 await page.goto("http://127.0.0.1:" + port + "/demo");
 await page.waitForFunction(() => window.xstrucViewer && window.xstrucViewer.data(), null, { timeout: 20000 }).catch(() => fail("the viewer did not load the model"));
@@ -79,6 +79,19 @@ await page.waitForTimeout(300);
 if (!/Wall verticals/.test(await page.textContent("[data-testid=step-label]"))) await fail("step 4 of the mud trap should be the wall verticals: " + await page.textContent("[data-testid=step-label]"));
 await page.screenshot({ path: out + "/demo-pit-walls.png" });
 
+// the wash pad: a slab on ground, thickened edges, kerbs and a drain; its edge bars first in the fixing order
+await page.click("text=Wash pad");
+await page.waitForFunction(() => window.xstrucViewer.data().kind === "pad");
+await page.waitForTimeout(500);
+const padData = await page.evaluate(() => { const d = window.xstrucViewer.data(); return { order: d.order, concrete: d.concrete.length, stats: document.querySelector("[data-testid=demo-stats]").textContent, label: document.querySelector("[data-testid=step-label]").textContent }; });
+const padInk = await painted();
+console.log("pad:", JSON.stringify({ ...padData, ink: +padInk.toFixed(3) }));
+if (!/^694 bars9 marks2,235 kg/.test(padData.stats) || padData.order.join(",") !== "E,K,A,B,C,D" || padData.concrete !== 7 || !/Finished pad/.test(padData.label) || padInk < 0.02) await fail("the wash pad should draw (694 bars, 6 steps, 7 concrete pieces)");
+await page.screenshot({ path: out + "/demo-pad.png" });
+await page.click("[aria-label='Next step']");
+await page.waitForTimeout(300);
+await page.screenshot({ path: out + "/demo-pad-edge.png" });
+
 // the sample footing cages: F1 as on the sample sheet (64 pieces, 80.16 kg with XReo's 160 cogs), bends and hooks drawn, cast-ins, checks
 await page.click("text=Footing cages");
 await page.waitForFunction(() => window.xstrucViewer.data().kind === "cage");
@@ -103,4 +116,4 @@ await page.screenshot({ path: out + "/demo-cage-f3.png" });
 
 if (errors.length) await fail("console errors: " + errors.join(" | "));
 await browser.close(); server.kill();
-console.log("e2e demo: OK (floor, panel, mud trap and footing cages drawn, steps, bar card)");
+console.log("e2e demo: OK (floor, panel, mud trap, wash pad and footing cages drawn, steps, bar card)");

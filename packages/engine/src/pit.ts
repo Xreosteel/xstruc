@@ -72,14 +72,14 @@ export const PIT_LAYERS = [
 const ORDER = PIT_LAYERS.map(l => l.id);
 
 /** A concrete piece for the viewer: an outline extruded along an axis (z: plan outline; x: a section along y–z). */
-export interface Solid { kind: string; axis: "x" | "z"; outline: P2[]; holes: P2[][]; z0: number; z1: number }
+export interface Solid { kind: string; axis: "x" | "y" | "z"; outline: P2[]; holes: P2[][]; z0: number; z1: number }
 
 const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len3 = (a: P3) => Math.hypot(a[0], a[1], a[2]);
 const polyLen = (pts: P3[]) => pts.reduce((s, p, i) => (i ? s + len3(sub(p, pts[i - 1])) : s), 0);
 
 /** The part of a polyline between two distances along it. */
-function cutPolyline(pts: P3[], from: number, to: number): P3[] {
+export function cutPolyline(pts: P3[], from: number, to: number): P3[] {
   const out: P3[] = [];
   let s = 0;
   const at = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -96,7 +96,7 @@ function cutPolyline(pts: P3[], from: number, to: number): P3[] {
 }
 
 /** Bars longer than stock, cut into pieces that overlap by the lap; cuts kept clear of bends. */
-function stockPieces(pts: P3[], stock: number, lap: number): P3[][] {
+export function stockPieces(pts: P3[], stock: number, lap: number): P3[][] {
   const L = polyLen(pts);
   if (L <= stock + 0.5) return [pts];
   const n = Math.ceil((L - lap) / (stock - lap));

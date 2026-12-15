@@ -12,9 +12,9 @@ export interface LayerData { id: string; name: string; color: string; segments: 
 /** A prism: a plan polygon (model mm, with holes) between two levels (model mm). */
 /** Concrete: an outline extruded along an axis. z (default): a plan outline (x, y) from z0 to z1. x: a section
  *  outline (y, z) from x = z0 to x = z1 (a ramp, a wall stepping down beside it). */
-export interface Prism { kind: string; outline: number[][]; holes: number[][][]; z0: number; z1: number; axis?: "x" | "z" }
+export interface Prism { kind: string; outline: number[][]; holes: number[][][]; z0: number; z1: number; axis?: "x" | "y" | "z" }
 /** A point of a prism's outline at its two ends, in model millimetres. */
-export const prismPoints = (p: Prism): number[][] => p.outline.flatMap(q => (p.axis === "x" ? [[p.z0, q[0], q[1]], [p.z1, q[0], q[1]]] : [[q[0], q[1], p.z0], [q[0], q[1], p.z1]]));
+export const prismPoints = (p: Prism): number[][] => p.outline.flatMap(q => (p.axis === "x" ? [[p.z0, q[0], q[1]], [p.z1, q[0], q[1]]] : p.axis === "y" ? [[q[0], p.z0, q[1]], [q[0], p.z1, q[1]]] : [[q[0], q[1], p.z0], [q[0], q[1], p.z1]]));
 /** A grid line with its name bubble at each end (floor only). */
 export interface GridData { name: string; a: V3; b: V3 }
 /** A run's tag: the label at its anchor, and its distribution line when it has one. */
@@ -22,7 +22,7 @@ export interface TagData { layer: string; label: string; callout: string; at: V3
 /** A cast-in item (a lift anchor, a locator pin): a short cylinder from a to b, drawn but never picked or scheduled. */
 export interface CastInData { item: string; a: V3; b: V3; r: number }
 export interface SceneData {
-  kind: "floor" | "panel" | "pit" | "cage";
+  kind: "floor" | "panel" | "pit" | "cage" | "pad";
   grids: GridData[];
   tags: TagData[];
   order: string[];               // fixing order of the layers drawn
@@ -42,7 +42,7 @@ const inside = (a: Rect, b: Rect) => a.x0 >= b.x0 && a.x1 <= b.x1 && a.y0 >= b.y
 export function concreteOf(M: Model): Prism[] {
   const m = M as Model & Record<string, any>;
   const T: number = m.panel ? m.panel.T : m.T;
-  if (m.kind === "pit" || m.kind === "cage") return (m.solids || []).map((s: any) => ({ kind: s.kind, outline: s.outline, holes: s.holes || [], z0: s.z0, z1: s.z1, axis: s.axis }));
+  if (m.kind === "pit" || m.kind === "cage" || m.kind === "pad") return (m.solids || []).map((s: any) => ({ kind: s.kind, outline: s.outline, holes: s.holes || [], z0: s.z0, z1: s.z1, axis: s.axis }));
   if (m.kind === "panel") {
     const holes = (m.HOLES || []).filter((h: any) => !h.edge).map((h: Rect) => rect(h));
     return [{ kind: "panel", outline: m.outline || rect({ x0: 0, y0: 0, x1: m.panel.W, y1: m.panel.H }), holes, z0: 0, z1: T }];
@@ -109,7 +109,7 @@ export function sceneData(M: Model): SceneData {
   }
   // steps only for layers with something in them (a pad with no beams has no "beam cages" step); bar chairs stay
   const shown = order.filter(id => layers[id] && (layers[id].segments.length || (id === "CH" && ((m as any).chairs || []).length)));
-  const kind = m.kind === "panel" || m.kind === "pit" || m.kind === "cage" ? m.kind : "floor";
+  const kind = m.kind === "panel" || m.kind === "pit" || m.kind === "cage" || m.kind === "pad" ? m.kind : "floor";
   return { kind, grids, tags, order: shown, layers, context, bars, concrete, castins, bounds: { min, max } };
 }
 

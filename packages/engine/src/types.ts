@@ -60,7 +60,7 @@ export interface MeshPiece {
 }
 
 export interface Model {
-  kind?: "panel" | "pit" | "cage"; // absent for a floor
+  kind?: "panel" | "pit" | "cage" | "pad"; // absent for a floor
   cfg: ElementInput;
   errors: string[];       // the model is not usable while any are present
   warnings: string[];     // flags for the engineer / detailer; the model still builds
@@ -99,4 +99,4 @@ export interface PanelInput {
   [extra: string]: unknown;
 }
 
-export type ElementInput = FloorInput | PanelInput | import("./pit.ts").PitInput | import("./cage.ts").CageInput;
+export type ElementInput = FloorInput | PanelInput | import("./pit.ts").PitInput | import("./cage.ts").CageInput | import("./pad.ts").PadInput;

@@ -14,11 +14,11 @@ const server = spawn("npx", ["next", "start", "-p", String(port)], { cwd: new UR
 const fail = async msg => { console.error("e2e jobs: FAIL\n  " + msg); server.kill(); process.exit(1); };
 for (let i = 0; ; i++) { try { if ((await fetch(base + "/")).ok) break; } catch {} if (i > 60) await fail("next start did not come up"); await new Promise(r => setTimeout(r, 500)); }
 
-const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
 const ctx = await browser.newContext({ viewport: { width: 1400, height: 950 }, acceptDownloads: true });
 const page = await ctx.newPage();
 const errors = [];
-page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+page.on("console", m => { if (m.type() === "error" && !/favicon\.ico/.test(m.location().url)) errors.push(m.text()); });   // a full Chrome asks for /favicon.ico
 page.on("pageerror", e => errors.push(e.message));
 
 // straight in: no sign-in page

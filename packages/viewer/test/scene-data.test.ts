@@ -2,7 +2,7 @@
 // the right layers, the concrete and bounds frame the element. Pure (no WebGL), so it runs in Node.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildModel, DEFAULT_CFG, PANEL_CFG, PIT_CFG, CAGE_EXAMPLES } from "@xstruc/engine";
+import { buildModel, DEFAULT_CFG, PANEL_CFG, PIT_CFG, CAGE_EXAMPLES, PAD_CFG } from "@xstruc/engine";
 import { sceneData, stepLayers, toScene } from "../src/scene-data.ts";
 
 test("floor: every bar is drawn, in its layer, in fixing order", () => {
@@ -89,4 +89,15 @@ test("cage: bars drawn with their bends and hooks, the block, cast-ins, four ste
   // bounds: the block (2.65 × 0.9 × 0.35 m) and the pin above it
   assert.deepEqual(D.bounds.min.map(v => +v.toFixed(3)), [0, 0, -0.9]);
   assert.ok(D.bounds.max[0] === 2.65 && Math.abs(D.bounds.max[1] - 0.425) < 1e-9);
+});
+
+test("pad: the slab as a section pushed across, thickenings below the soffit, six steps", () => {
+  const D = sceneData(buildModel(PAD_CFG));
+  assert.equal(D.kind, "pad");
+  assert.deepEqual(D.order, ["E", "K", "A", "B", "C", "D"]);
+  assert.equal(D.concrete.length, 7);
+  assert.equal(D.concrete[0].axis, "y");
+  // scene frame: x along, y up, z = −(model y); the drain trench 0.2 below the soffit, the kerbs 0.558 above it
+  assert.ok(Math.abs(D.bounds.min[1] + 0.2) < 1e-6 && Math.abs(D.bounds.max[1] - 0.558) < 1e-6, JSON.stringify(D.bounds));
+  assert.ok(Math.abs(D.bounds.max[0] - 13.5) < 1e-6 && Math.abs(D.bounds.min[2] + 7.5) < 1e-6);
 });

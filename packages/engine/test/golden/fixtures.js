@@ -1,7 +1,7 @@
 // The golden set (architecture v2 §6 / §10): elements whose full engine output is pinned in golden.json. Any change
 // to a single bar, mark, sheet line or section dot changes a hash and fails test/golden.test.js; a deliberate change
 // is re-pinned with `UPDATE_GOLDEN=1 node --test test/golden.test.js` and an ENGINE_VERSION bump.
-import { DEFAULT_CFG, PANEL_CFG, PIT_CFG, CAGE_EXAMPLES } from "../../src/index.ts";
+import { DEFAULT_CFG, PANEL_CFG, PIT_CFG, CAGE_EXAMPLES, PAD_CFG } from "../../src/index.ts";
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const floor = (patch = {}) => Object.assign(clone(DEFAULT_CFG), patch);
@@ -26,7 +26,9 @@ export const FIXTURES = {
   "cage-F1": clone(CAGE_EXAMPLES.F1),
   "cage-F2": clone(CAGE_EXAMPLES.F2),
   "cage-F3": clone(CAGE_EXAMPLES.F3),
-  "cage-F1-standard-cogs-N10": Object.assign(clone(CAGE_EXAMPLES.F1), { cog: "standard", ligs: "N10-150" })
+  "cage-F1-standard-cogs-N10": Object.assign(clone(CAGE_EXAMPLES.F1), { cog: "standard", ligs: "N10-150" }),
+  "pad-example": clone(PAD_CFG),
+  "pad-flat-no-kerbs": Object.assign(clone(PAD_CFG), { drain: null, fallTo: null, kerbs: { ends: null, sides: null }, outer: "across" })
 };
 
 export const SECTIONS = { floor: [{ dir: "EW", at: 4500, look: "N" }, { dir: "NS", at: 6000, look: "E" }], panel: [{ dir: "EW", at: 1500 }, { dir: "NS", at: 2000 }] };
