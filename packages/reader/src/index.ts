@@ -6,4 +6,6 @@ export { boxOf, type Box } from "./geom.ts";
 export { readPdf, type PdfJs, type PdfOptions } from "./pdf.ts";
 export { readProfile, type Profile } from "./section.ts";
 export { readPad, type PadReading, type PadSection } from "./pad.ts";
+export { readPit, looksLikePit, type PitReading } from "./pit.ts";
 export { readLayout, linkSet, viewSheet, type SetSheet, type SetReading, type View, type ViewKind, type SheetKind, type Mark, type Link } from "./set.ts";
+export { readSetElements, type SetElement, type SetPage } from "./elements.ts";

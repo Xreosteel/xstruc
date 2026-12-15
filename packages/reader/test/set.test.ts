@@ -51,3 +51,16 @@ test("set: a real job's set (private)", { skip: !privateSet || !existsSync(priva
   assert.ok(sheets.every(s => s.number), "every sheet numbered");
   assert.ok(set.links.some(l => l.to), "some section marks matched");
 });
+
+test("set → elements: each plan read as what it draws (a pad with its sections, a pit), values by element", async () => {
+  const { readSetElements } = await import("../src/index.ts");
+  const pages = [];
+  for (const n of [1, 2, 3]) pages.push({ file: "padset.pdf", page: n, sheet: await page(fixture, n) });
+  const r = readSetElements(pages);
+  assert.deepEqual(r.elements.map(e => [e.id, e.kind, e.name]), [["X-100-S-001/V1", "pad", "Pad"], ["X-100-S-003/V1", "pit", "Pit"]]);
+  assert.deepEqual(r.elements[0].sections, ["Section A (X-100-S-002)", "Section B (X-100-S-002)"]);
+  assert.match(r.elements[1].missing[0].note!, /on sheet 004, not in the set/);
+  const built = readSetElements(pages, { "X-100-S-001/V1": { cover: 50, lap12: 500, outer: "along" } });
+  assert.ok(built.elements[0].input && built.elements[0].engine!.bars > 600);
+  assert.equal((built.elements[0].input as { name: string }).name, "Pad");
+});

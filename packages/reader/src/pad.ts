@@ -56,14 +56,14 @@ export function readPad(plan: PlanReading, sections: PadSection[], values: Recor
   lines.push("Bars: mats " + (mats ?? "?") + "; edge bars " + (edge ?? "none") + "; in the thickening " + (thick ?? "none"));
   // asked: what the drawings do not give
   const num = (k: string) => (values[k] !== undefined && values[k] !== "" && Number.isFinite(+values[k]) ? +values[k] : null);
-  const cover = num("cover"), lap = num("lap"), outer = values.outer === "along" || values.outer === "across" ? (values.outer as "along" | "across") : null;
+  const cover = num("cover"), outer = values.outer === "along" || values.outer === "across" ? (values.outer as "along" | "across") : null;
+  const size12 = (c: string | null) => (c ? /[NR](\d{1,2})/.exec(c)?.[1] : undefined);
+  const lapSizes = [...new Set([mats, thick].map(size12).filter((d): d is string => !!d))].sort((a, b) => +b - +a);
   if (cover === null) missing.push({ key: "cover", label: "Cover", unit: "mm", note: "not on these sheets (the general notes sheet may give it)" });
-  if (lap === null) missing.push({ key: "lap", label: "Lap length", unit: "mm" });
+  for (const d of lapSizes) if (num("lap" + d) === null) missing.push({ key: "lap" + d, label: "Lap length, N" + d, unit: "mm" });
   if (!outer) missing.push({ key: "outer", label: "Outer bars run", unit: "", options: ["along", "across"], note: "which mat is outermost, top and bottom" });
   if (missing.length || issues.some(i => i.level === "error") || !mats) return { input: null, missing, lines, issues, engine: null };
-  const size12 = (c: string | null) => (c ? /[NR](\d{1,2})/.exec(c)?.[1] : undefined);
-  const laps: Record<string, number> = {};
-  for (const c of [mats, thick]) { const d = size12(c); if (d) laps[d] = lap!; }
+  const laps: Record<string, number> = Object.fromEntries(lapSizes.map(d => [d, num("lap" + d)!]));
   const input: PadInput = {
     kind: "pad", name: "Pad from drawings", mark: "P", length: L, width: W, thickness: A.thickness,
     fallTo: drain ? A.low.top : null,

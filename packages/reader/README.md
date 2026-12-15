@@ -50,3 +50,12 @@ drain (rebate, channel, trench). Measured sizes are read as the dimension figure
 the plan's runs along the pad; in the sections, a bar at another spacing is the edge bar and a counted one the
 thickening's. Cover, lap and which mats are outermost are asked; the edge bars' top leg (300), the bottom bars' end
 upturns (none) and 6 m stock are taken as standard and said so. The engine builds the result as the check.
+
+**A pit from its plan** (#46d, `src/pit.ts`): `looksLikePit(view)` (a ramp marked SLOPE n°, 10° or more) and
+`readPit(view, values, { missingSheet })`: the outline's extremes are the base to its toes; the long lines nearest
+each side inside it are the side walls' inner faces; lines from face to face are the end walls' inner faces (the
+first the closed end, the last the ramp's top) and, in pairs 100–400 apart, internal walls; the line across the whole
+pit below the SLOPE marking is the ramp's toe; a "200 250" figure pair whose sum is the side is toe and wall. The
+walls sheet's values (heights, base, bars) are asked, naming that sheet when the set does not have it.
+**A whole set** (`src/elements.ts`): `readSetElements(pages, valuesById)` reads every plan view of every plan sheet:
+a pit, a pad (when its marks lead to sections with thickened edges), else a floor.

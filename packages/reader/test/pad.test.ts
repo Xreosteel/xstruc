@@ -32,8 +32,8 @@ test("pad: plan + sections → the engine's pad, asking for cover, laps and the 
   const sections = Ls.views.filter(v => v.kind === "section").map(v => ({ name: "Section " + v.letter, profile: readProfile(viewSheet(s, v))! }));
   const first = readPad(plan, sections);
   assert.equal(first.input, null);
-  assert.deepEqual(first.missing.map(m => m.key), ["cover", "lap", "outer"]);
-  const r = readPad(plan, sections, { cover: 50, lap: 500, outer: "along" });
+  assert.deepEqual(first.missing.map(m => m.key), ["cover", "lap12", "outer"]);
+  const r = readPad(plan, sections, { cover: 50, lap12: 500, outer: "along" });
   assert.ok(r.input, JSON.stringify(r.issues));
   const i = r.input!;
   assert.deepEqual([i.length, i.width, i.thickness, i.edge.flat, i.edge.splay], [13500, 7500, 408, 300, 300]);
@@ -53,7 +53,7 @@ test("pad: a real job's plan and sections (private)", { skip: !privateSet || !ex
     const marks = set.links.filter(l => l.from.sheet === (P.L.number ?? P.L.file) && l.to);
     const sections = marks.map(l => { const S = sheets.find(x => (x.L.number ?? x.L.file) === l.to!.sheet)!; const sv = S.L.views.find(w => w.id === l.to!.view)!; return { name: "Section " + l.from.letter, profile: readProfile(viewSheet(S.s, sv)) }; }).filter(x => x.profile && x.profile.ends.some(e => e.depth > 50));
     if (sections.length < 2) continue;
-    const r = readPad(readPlan(viewSheet(P.s, v)), sections as never, { cover: 50, lap: 500, outer: "along" });
+    const r = readPad(readPlan(viewSheet(P.s, v)), sections as never, { cover: 50, lap12: 500, outer: "along" });
     for (const l of r.lines) console.log("  " + l);
     assert.ok(r.input, JSON.stringify(r.issues));
     read++;

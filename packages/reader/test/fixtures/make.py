@@ -431,13 +431,18 @@ def padset_pdf(path):
     sheet("X-100-S-003", ["EXAMPLE PROJECT", "EXAMPLE PAD AREA", "PIT PLAN, SECTION"], "AS SHOWN")
     S = 50; X, Y = view(60, 60, S)
     c.setStrokeColorRGB(0, 0, 0); c.setLineWidth(0.17 * pt)
+    # the base to its toes; the walls' inner faces 450 in (200 toe + 250 wall); the ramp rising 2600 on plan at 45°
+    # from its toe line across the whole pit to the inner face of the open end, a 450 landing beyond; an internal wall
+    # 200 thick, 1500 clear of the end wall
     ln(0, 0, 8000, 0); ln(8000, 0, 8000, 9525); ln(8000, 9525, 0, 9525); ln(0, 9525, 0, 0)
-    ln(450, 450, 7550, 450); ln(7550, 450, 7550, 9525); ln(450, 450, 450, 9525)
-    ln(450, 6925, 7550, 6925)
+    ln(450, 450, 7550, 450); ln(7550, 450, 7550, 9075); ln(450, 450, 450, 9075); ln(450, 9075, 7550, 9075)
+    ln(0, 6475, 8000, 6475)
+    ln(450, 1950, 7550, 1950); ln(450, 2150, 7550, 2150)
     c.setLineWidth(0.13 * pt)
-    label(60 + 4000 / S, 60 + 8000 / S, "SLOPE 45°", 1.7, 90)
+    label(60 + 4000 / S, 60 + 7300 / S, "SLOPE 45°", 1.7, 90)
     label(60 + 3000 / S, 60 + 3500 / S, "N16-200\nTOP & BOT")
-    dim(X, Y, 0, 10100, 8000, 10100, "8000", S, 525); dim(X, Y, 8600, 0, 8600, 9525, "9525", S, -550); dim(X, Y, 9100, 6925, 9100, 9525, "2600", S, -1050)
+    label(60 + 0 / S, 60 + 9700 / S, "200 250")
+    dim(X, Y, 0, 10100, 8000, 10100, "8000", S, 525); dim(X, Y, 8600, 0, 8600, 9525, "9525", S, -550); dim(X, Y, 9100, 6475, 9100, 9075, "2600", S, -1050)
     dim(X, Y, 0, -700, 4750, -700, "4750", S, -650); dim(X, Y, 4750, -700, 8000, -700, "3250", S, -650)
     mark(60 - 14, 60 + 5000 / S, "D", "004"); mark(60 + 4000 / S, 60 + 11000 / S, "E", "004")
     mark(60 + 9500 / S, 60 + 2000 / S, "C", "-")
