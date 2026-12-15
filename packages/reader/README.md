@@ -25,3 +25,16 @@ Sheets that are not plans (sections and details, overall layouts, setting out) a
 `readDxf(text)` → `Sheet` (millimetres, blocks exploded; `src/dxf.ts`, in-house because the complete JS parsers are
 GPL-3, research/04). `readPlan(sheet, { values })` → `{ input, missing, steps, found, issues, origin, engine }`.
 Test drawings: `test/fixtures/make.py` (ezdxf for DXF, reportlab for `washpad.pdf`, an invented pad drawn the way a real AutoCAD plot comes out), committed. Real client drawings never go in this public repository: `XSTRUC_PRIVATE_PLAN=<path to a PDF> node --test test/pdf.test.ts` runs the private check on a real plan kept outside it.
+
+**A drawing set** (#46a, `src/set.ts`): read each page at 1:1 (`readPdf(…, { scale: 1 })`, paper millimetres), then
+`readLayout(sheet, file)` sorts it the way a scheduler sorts a set: the title block (the drawing number under its
+label, the revision, the title lines; its top is its border line above those words), the views (the drawing's lines
+grouped where they touch, frames at the paper's edge left out; each view title — SECTION, DETAIL, ELEVATION, … PLAN —
+takes the drawing just above it, a drawing above two titles is shared out between them; an untitled drawing on a
+sheet titled as a plan is the plan), each view's scale (written under its title, else the scale its dimension figures
+agree on, a dimension line drawn up to 2.5 mm short of its arrowheads allowed, else the title block's), and the
+section and detail marks (a letter with the sheet it is drawn on under it). `linkSet(sheets)` matches each mark to
+the view of that letter on that sheet, or says the sheet is not in the set. `viewSheet(sheet, view)` gives one view
+in drawing millimetres at its own scale for `readPlan` or a section reader. PDF strokes carry their line weight
+(`lw`, mm on paper). Test set: `test/fixtures/padset.pdf` (three invented sheets); a real set kept outside the repo:
+`XSTRUC_PRIVATE_SET=<folder of PDFs> node --test test/set.test.ts`.

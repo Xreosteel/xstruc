@@ -78,7 +78,8 @@ export async function readPdf(pdfjs: PdfJs, bytes: Uint8Array, opts: PdfOptions 
       const flush = () => {
         if (cur.length >= 2) {
           const layer = layerStack[layerStack.length - 1] ?? "";
-          if (stroke) raw.push({ kind: "stroke", pts: cur, closed: closed || paint === OPS.closeStroke || paint === OPS.closeFillStroke, curve, rgb: st.stroke, fillRgb: st.fill, layer, width: st.width });
+          const lw = st.width * Math.sqrt(Math.abs(st.ctm[0] * st.ctm[3] - st.ctm[1] * st.ctm[2]));   // in points on the page
+          if (stroke) raw.push({ kind: "stroke", pts: cur, closed: closed || paint === OPS.closeStroke || paint === OPS.closeFillStroke, curve, rgb: st.stroke, fillRgb: st.fill, layer, width: lw });
           if (fill && cur.length >= 3) raw.push({ kind: "fill", pts: cur, closed: true, curve, rgb: st.fill, fillRgb: st.fill, layer, width: st.width });
         }
         cur = []; closed = false; curve = false;
@@ -142,14 +143,14 @@ export async function readPdf(pdfjs: PdfJs, bytes: Uint8Array, opts: PdfOptions 
   let n = 0;
   const base = (rgb: string, layer: string, linetype = "CONTINUOUS") => ({ id: "p" + ++n, layer: layer || "PDF", color: 7, linetype, blocks: [] as string[], rgb });
   const strokes = raw.filter(r => r.kind === "stroke");
-  const singles: { a: Pt; b: Pt; rgb: string; layer: string }[] = [];
+  const singles: { a: Pt; b: Pt; rgb: string; layer: string; w: number }[] = [];
   for (const r of strokes) {
     const pts = r.pts.map(P);
-    if (pts.length === 2 && !r.closed) singles.push({ a: pts[0], b: pts[1], rgb: r.rgb, layer: r.layer });
-    else entities.push({ ...base(r.rgb, r.layer), kind: "pline", pts: r.closed && dist(pts[0], pts[pts.length - 1]) < 0.01 ? pts.slice(0, -1) : pts, closed: r.closed || dist(pts[0], pts[pts.length - 1]) < 0.01 });
+    if (pts.length === 2 && !r.closed) singles.push({ a: pts[0], b: pts[1], rgb: r.rgb, layer: r.layer, w: Math.round(r.width * PT * 1000) / 1000 });
+    else entities.push({ ...base(r.rgb, r.layer), lw: Math.round(r.width * PT * 1000) / 1000, kind: "pline", pts: r.closed && dist(pts[0], pts[pts.length - 1]) < 0.01 ? pts.slice(0, -1) : pts, closed: r.closed || dist(pts[0], pts[pts.length - 1]) < 0.01 });
   }
   // a plotted dash is under 25 mm on paper and its gaps under 3 mm
-  for (const l of joinDashes(singles, 3 * scale, 25 * scale)) entities.push({ ...base(l.rgb, l.layer, l.dashed ? "DASHED" : "CONTINUOUS"), kind: "line", a: l.a, b: l.b });
+  for (const l of joinDashes(singles, 3 * scale, 25 * scale)) entities.push({ ...base(l.rgb, l.layer, l.dashed ? "DASHED" : "CONTINUOUS"), lw: l.w, kind: "line", a: l.a, b: l.b });
   for (const r of raw) if (r.kind === "fill") entities.push({ ...base(r.rgb, r.layer), kind: "hatch", loops: [r.pts.map(P)], solid: true, pattern: "SOLID" });
   for (const l of lines) {
     const o = P(l.o), h = l.h * f, w = l.w * f, rot = (l.rot * 180) / Math.PI;
@@ -199,6 +200,9 @@ function joinRuns(runs: { s: string; o: Pt; rot: number; h: number; w: number }[
 function stackLines(runs: { s: string; o: Pt; rot: number; h: number; w: number }[]): Line[] {
   const groups: { rows: typeof runs }[] = [];
   const ordered = [...runs].sort((a, b) => {
+    // texts turned the same way together (comparing across turns made the order depend on what else is on the page)
+    const ra = Math.round(a.rot * 100), rb = Math.round(b.rot * 100);
+    if (ra !== rb) return ra - rb;
     const ca = Math.cos(a.rot), sa = Math.sin(a.rot);
     return -((a.o[1] * ca - a.o[0] * sa) - (b.o[1] * ca - b.o[0] * sa));   // top first in the text's own frame
   });
@@ -226,8 +230,8 @@ function stackLines(runs: { s: string; o: Pt; rot: number; h: number; w: number 
 }
 
 /** AutoCAD plots a dashed line as its dashes: collinear strokes with short gaps become one dashed line again. */
-function joinDashes(segs: { a: Pt; b: Pt; rgb: string; layer: string }[], gap: number, dashMax: number) {
-  const out: { a: Pt; b: Pt; rgb: string; layer: string; dashed: boolean }[] = [];
+function joinDashes(segs: { a: Pt; b: Pt; rgb: string; layer: string; w: number }[], gap: number, dashMax: number) {
+  const out: { a: Pt; b: Pt; rgb: string; layer: string; w: number; dashed: boolean }[] = [];
   const groups = new Map<string, { t0: number; t1: number; s: (typeof segs)[number] }[]>();
   for (const s of segs) {
     let dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1];
@@ -236,7 +240,7 @@ function joinDashes(segs: { a: Pt; b: Pt; rgb: string; layer: string }[], gap: n
     dx /= L; dy /= L;
     if (dx < -1e-9 || (Math.abs(dx) < 1e-9 && dy < 0)) { dx = -dx; dy = -dy; }
     const ang = Math.round(Math.atan2(dy, dx) * 2000), off = Math.round((-s.a[0] * dy + s.a[1] * dx) / 0.5);   // 0.5 mm bands
-    const key = ang + "|" + off + "|" + s.rgb + "|" + s.layer;
+    const key = ang + "|" + off + "|" + s.rgb + "|" + s.layer + "|" + s.w;
     const t0 = s.a[0] * dx + s.a[1] * dy, t1 = s.b[0] * dx + s.b[1] * dy;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push({ t0: Math.min(t0, t1), t1: Math.max(t0, t1), s });
@@ -253,7 +257,7 @@ function joinDashes(segs: { a: Pt; b: Pt; rgb: string; layer: string }[], gap: n
       const dir: Pt = first.s.a[0] * u[0] + first.s.a[1] * u[1] <= first.s.b[0] * u[0] + first.s.b[1] * u[1] ? [u[0] / L, u[1] / L] : [-u[0] / L, -u[1] / L];
       const base = first.s.a[0] * dir[0] + first.s.a[1] * dir[1] === first.t0 ? first.s.a : first.s.b;
       const a: Pt = [base[0] + (first.t0 - (base[0] * dir[0] + base[1] * dir[1])) * dir[0], base[1] + (first.t0 - (base[0] * dir[0] + base[1] * dir[1])) * dir[1]];
-      out.push({ a, b: [a[0] + (lastEnd - first.t0) * dir[0], a[1] + (lastEnd - first.t0) * dir[1]], rgb: first.s.rgb, layer: first.s.layer, dashed });
+      out.push({ a, b: [a[0] + (lastEnd - first.t0) * dir[0], a[1] + (lastEnd - first.t0) * dir[1]], rgb: first.s.rgb, layer: first.s.layer, w: first.s.w, dashed });
     };
     for (let i = 1; i < list.length; i++) {
       const cur = run[run.length - 1], nx = list[i];

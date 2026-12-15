@@ -4,3 +4,4 @@ export { readDxf, decodeDxf, plainMtext, plainText, entityPoints } from "./dxf.t
 export { readPlan, type PlanReading, type Found, type FoundKind, type Issue, type Missing, type StepReport, type ReadOptions } from "./plan.ts";
 export { boxOf, type Box } from "./geom.ts";
 export { readPdf, type PdfJs, type PdfOptions } from "./pdf.ts";
+export { readLayout, linkSet, viewSheet, type SetSheet, type SetReading, type View, type ViewKind, type SheetKind, type Mark, type Link } from "./set.ts";

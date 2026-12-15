@@ -16,6 +16,8 @@ interface Base {
   blocks: string[];
   /** The colour as drawn, #rrggbb (PDF); absent for DXF, where `color` is the index. */
   rgb?: string;
+  /** The line weight on paper, mm (PDF strokes): outlines of cut concrete are drawn heavier than dimensions. */
+  lw?: number;
 }
 
 export interface Line extends Base { kind: "line"; a: Pt; b: Pt }
