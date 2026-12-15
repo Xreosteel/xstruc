@@ -38,3 +38,15 @@ the view of that letter on that sheet, or says the sheet is not in the set. `vie
 in drawing millimetres at its own scale for `readPlan` or a section reader. PDF strokes carry their line weight
 (`lw`, mm on paper). Test set: `test/fixtures/padset.pdf` (three invented sheets); a real set kept outside the repo:
 `XSTRUC_PRIVATE_SET=<folder of PDFs> node --test test/set.test.ts`.
+
+**A pad from its plan and sections** (#46c): `readProfile(viewSheet(sheet, sectionView))` measures the cut concrete
+(`src/section.ts`): the outline is the one closed loop left when every drawn line with a free end (bars, leaders, the
+ground line, break marks) is stripped away; along the cut its highest and lowest crossings are the top and bottom
+(over a drain whose grating is drawn closed, the concrete's own top is the second crossing). From them: the soffit
+(the commonest bottom), the thickened ends (depth, flat, splay), kerbs (the top rising at the end and levelling past
+its inner face; rounded or square; bars drawn up into it), the slab at the edges and its lowest point (a fall), a
+drain (rebate, channel, trench). Measured sizes are read as the dimension figure drawn within 8 %, else to 5 mm.
+`readPad(planReading, sections, values)` joins them with the plan's size and mats: the section whose length matches
+the plan's runs along the pad; in the sections, a bar at another spacing is the edge bar and a counted one the
+thickening's. Cover, lap and which mats are outermost are asked; the edge bars' top leg (300), the bottom bars' end
+upturns (none) and 6 m stock are taken as standard and said so. The engine builds the result as the check.
