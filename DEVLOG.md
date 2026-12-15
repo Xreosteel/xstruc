@@ -2,6 +2,33 @@
 
 Newest entry first. Each scheduled run appends one entry at the top.
 
+## 2026-12-15 · interactive session (2) · backlog #47: a project as a 3D site designer
+
+**Done:** Baji: "make it like a 3d drop steelfixing designing app now". He chose whole elements dropped on a site, in the web app, per project.
+
+- **Viewer:**
+  - `site.ts` `createSite` draws several elements finished on one ground with a 1 m / 5 m grid and stays above the ground. Each element is placed and turned (`place`: origin x, y in mm, rot anticlockwise) and labelled with name, bars and kg.
+  - A press without a drag selects; a box marks the selection. A drag moves the element over the ground, snapped to 100 mm, and reports the place when let go.
+  - `groundAt` gives where a drop landed; there are also `screenOf`, `frame` and `items` for tests.
+  - `site-data.ts` (pure, tested): footprints from scene bounds, placing and turning, boxes round turned corners, snapping, a free spot in a row 2 m past the others, a drop centred on the pointer.
+  - `segmentsMesh` and `prismMesh` are exported for reuse.
+- **App: the project page is the designer.**
+  - A palette (floor, panel, pit, pad, cages F1–F3): drag one onto the site and it lands centred where it is let go; click one and it goes beside the others.
+  - The selected element sits in a properties panel: name, stats, Turn 90° (R; turned about its middle), Delete, a link to its fixing steps and schedule.
+  - A proper form for every kind (`lib/forms.ts`, `ElementForm.tsx`): sections of fields by path, numbers, lists, text, selects and switches, and groups that may be absent (a pad's drain and kerbs, a pit's ramp) switched on with the example's values. It rebuilds as you type and keeps the summary.
+  - One bar schedule for the whole job (`JobSchedule.tsx`).
+  - The "Add an element by name" form and both drawing imports stay.
+- **Store:** elements keep `place` (`placeElement`; restored from backups). Elements without one, older or imported, are set out in a row and the places kept.
+- **Fixed:** the global `a { color: inherit }` sat outside the CSS layers and beat `.btn-primary`, so a link styled as the primary button had invisible text. It is now in `@layer base`.
+
+**Check:**
+- `@xstruc/viewer: # pass 12` (3 site geometry); `Tasks: 10 successful, 10 total`.
+- `e2e site: OK (pad dragged on, cage added beside, dragged and turned, pad edited in its form, job schedule, kept through a reload)`.
+- `e2e jobs: OK`, `e2e demo: OK`, `e2e production: OK` (local Chrome).
+- Looked at the site with the pad and cage, and after shortening the pad to 12 m (620 bars, 2,002 kg).
+
+**Next run:** 47a (copy, multi-select, levels, setting-out placement, a plan view with dimensions, the job schedule as a file) or 46f.
+
 ## 2026-12-15 · interactive session · backlog #46: a whole drawing set → 3D (a-e)
 
 **Done:** Baji: "can you create an engine that converts pdfs into 3d structural drawings now". He chose to start with the whole CAD drawing set, concrete and reo; the first test is the wash pad and mud trap set. Client drawings stay outside the repo; the real set was read privately (`XSTRUC_PRIVATE_SET`).

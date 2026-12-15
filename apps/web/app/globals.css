@@ -15,7 +15,8 @@
 }
 
 html, body { background: var(--color-bg); color: var(--color-ink); }
-a { color: inherit; }
+/* in the base layer: an unlayered rule would beat .btn-primary's colour on a link styled as a button */
+@layer base { a { color: inherit; } }
 /* in the components layer, so Tailwind's utility classes (min-h-…, w-auto, …) can override them */
 @layer components {
   .card { background: var(--color-panel); border: 1px solid var(--color-line); border-radius: 8px; padding: 16px; }

@@ -31,7 +31,7 @@ export interface Viewer {
 const UP = new THREE.Vector3(0, 1, 0);
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 8, 1, false);   // unit cylinder along y, scaled per segment
 
-function segmentsMesh(segs: Segment[], material: THREE.Material): THREE.InstancedMesh {
+export function segmentsMesh(segs: Segment[], material: THREE.Material): THREE.InstancedMesh {
   const mesh = new THREE.InstancedMesh(CYL, material, Math.max(1, segs.length));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), s = new THREE.Vector3();
   segs.forEach((seg, i) => {
@@ -48,7 +48,7 @@ function segmentsMesh(segs: Segment[], material: THREE.Material): THREE.Instance
   return mesh;
 }
 
-function prismMesh(p: Prism, material: THREE.Material): THREE.Mesh {
+export function prismMesh(p: Prism, material: THREE.Material): THREE.Mesh {
   // the outline (u, v) in mm → shape, extruded by the prism's length w; each vertex then placed in the model frame
   // (axis z: x = u, y = v, z = z0 + w; axis x: x = z0 + w, y = u, z = v; axis y: x = u, y = z0 + w, z = v) and into the scene frame (x, z, −y)
   const shape = new THREE.Shape(p.outline.map(q => new THREE.Vector2(q[0] / 1000, q[1] / 1000)));

@@ -9,7 +9,9 @@ export const STORE_KEY = "xstruc.web.jobs.v1";
 export type Kind = "floor" | "panel" | "pit" | "cage" | "pad";
 export const KINDS: Kind[] = ["floor", "panel", "pit", "cage", "pad"];
 export const KIND_NAME: Record<Kind, string> = { floor: "Floor slab", panel: "Precast panel", pit: "Pit (mud trap)", cage: "Footing cage", pad: "Pad on ground" };
-export interface LocalElement { id: string; kind: Kind; name: string; inputs: ElementInput; updated: string; summary?: Summary }
+/** Where an element stands on the project's site: its origin at (x, y) mm, turned rot degrees anticlockwise. */
+export interface Place { x: number; y: number; rot: number }
+export interface LocalElement { id: string; kind: Kind; name: string; inputs: ElementInput; updated: string; summary?: Summary; place?: Place }
 export interface LocalProject { id: string; name: string; jobNumber: string; site: string; created: string; elements: LocalElement[] }
 export interface LocalData { version: 1; projects: LocalProject[] }
 
@@ -49,11 +51,20 @@ const withProject = (d: LocalData, pid: string, f: (p: LocalProject) => LocalPro
   return { ...d, projects: d.projects.map(p => (p.id === pid ? f(p) : p)) };
 };
 
-export function addElement(d: LocalData, pid: string, e: { kind: Kind; name: string; inputs: ElementInput }, id: string, now: string): LocalData {
+export function addElement(d: LocalData, pid: string, e: { kind: Kind; name: string; inputs: ElementInput; place?: Place }, id: string, now: string): LocalData {
   const name = clean(e.name, 200);
   if (!name) throw new Error("Give the floor or panel a name.");
   if (!KINDS.includes(e.kind)) throw new Error("Pick floor slab, precast panel, pit, footing cage or pad.");
-  return withProject(d, pid, p => ({ ...p, elements: [...p.elements, { id, kind: e.kind, name, inputs: e.inputs, updated: now }] }));
+  return withProject(d, pid, p => ({ ...p, elements: [...p.elements, { id, kind: e.kind, name, inputs: e.inputs, updated: now, ...(e.place ? { place: e.place } : {}) }] }));
+}
+
+const placeOk = (v: unknown): v is Place => !!v && typeof v === "object" && ["x", "y", "rot"].every(k => Number.isFinite((v as Record<string, unknown>)[k]));
+
+/** Moves or turns an element on the project's site. */
+export function placeElement(d: LocalData, pid: string, eid: string, place: Place): LocalData {
+  if (!placeOk(place)) throw new Error("That place is not a position on the site.");
+  const at = { x: Math.round(place.x), y: Math.round(place.y), rot: ((Math.round(place.rot) % 360) + 360) % 360 };
+  return withProject(d, pid, p => ({ ...p, elements: p.elements.map(e => (e.id === eid ? { ...e, place: at } : e)) }));
 }
 
 export function updateElement(d: LocalData, pid: string, eid: string, change: { inputs?: ElementInput; summary?: Summary; name?: string }, now: string): LocalData {
@@ -98,7 +109,7 @@ export function parseBackup(text: string): { ok: true; data: LocalData } | { ok:
       if (!e || typeof e.id !== "string" || typeof e.name !== "string" || !KINDS.includes(e.kind as Kind) || !e.inputs || typeof e.inputs !== "object") {
         return { ok: false, error: "A floor or panel in project " + raw.name + " is damaged." };
       }
-      elements.push({ id: e.id, kind: e.kind as Kind, name: e.name, inputs: e.inputs as ElementInput, updated: String(e.updated ?? ""), ...(e.summary ? { summary: e.summary as Summary } : {}) });
+      elements.push({ id: e.id, kind: e.kind as Kind, name: e.name, inputs: e.inputs as ElementInput, updated: String(e.updated ?? ""), ...(e.summary ? { summary: e.summary as Summary } : {}), ...(placeOk(e.place) ? { place: e.place } : {}) });
     }
     projects.push({ id: raw.id, name: raw.name, jobNumber: String(raw.jobNumber ?? ""), site: String(raw.site ?? ""), created: String(raw.created ?? ""), elements });
   }
