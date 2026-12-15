@@ -77,7 +77,7 @@ if (!/Bars22/.test(cageStats) || !/kg52\.8/.test(cageStats)) await fail("cage F2
 
 // a floor from a drawing: the sample plan is read step by step and built
 await page.goto(projectUrl);
-await page.click("text=Import a drawing");
+await page.click("text=Import one plan");
 await page.waitForURL(/\/import$/);
 await page.click("text=Try the sample drawing");
 await page.waitForSelector("[data-testid=reading]", { timeout: 15000 }).catch(() => fail("the sample drawing should be read"));
@@ -120,6 +120,33 @@ await page.waitForFunction(() => window.xstrucViewer && window.xstrucViewer.data
 if (!/300/.test(await page.textContent("[data-testid=run-stats]"))) await fail("the pad should have 300 bars");
 await page.screenshot({ path: out + "/import-pdf-built.png" });
 
+// a whole drawing set: three sheets sorted, the section marks matched, the pad read with its sections and the pit
+// from its plan; the pad's missing values typed, added and built
+await page.goto(projectUrl);
+await page.click("text=Import a drawing set");
+await page.waitForURL(/\/import-set$/);
+await page.click("text=Try the sample set");
+await page.waitForSelector("[data-testid=set-element]", { timeout: 30000 }).catch(() => fail("the sample set should be read"));
+const sheetsText = await page.textContent("[data-testid=set-sheets]");
+for (const want of ["X-100-S-001", "PAD SECTIONS AND DETAILS", "Sections and details", "Section A 1:50", "Detail 1 1:20", "Section A on X-100-S-001 is drawn on X-100-S-002", "Section D on X-100-S-003 is drawn on sheet 004, which is not in the set"]) {
+  if (!sheetsText.includes(want)) await fail("the set's sheets should say \"" + want + "\": " + sheetsText.slice(0, 600));
+}
+const els = await page.$$eval("[data-testid=set-element] h2", hs => hs.map(h => h.textContent));
+if (els.join(",") !== "Pad,Pit") await fail("the set should give a pad and a pit: " + els.join(","));
+const padCard = page.locator("[data-testid=set-element]").first();
+if (!/Pad on ground · from X-100-S-001 with Section A/.test(await padCard.textContent())) await fail("the pad should be read with its sections");
+for (const [k, v] of [["cover", "50"], ["lap12", "500"]]) { await page.fill("input[name='X-100-S-001/V1:" + k + "']", v); await page.press("input[name='X-100-S-001/V1:" + k + "']", "Enter"); }
+await padCard.locator("button:has-text('along')").click();
+await padCard.locator("[data-testid=set-element-stats]").waitFor({ timeout: 15000 }).catch(() => fail("the pad should build once its values are typed"));
+const padStats = await padCard.locator("[data-testid=set-element-stats]").textContent();
+if (!/bars/.test(padStats)) await fail("the pad's stats: " + padStats);
+if (!/Wall height/.test(await page.locator("[data-testid=set-element]").nth(1).textContent())) await fail("the pit should ask for its wall height");
+await page.screenshot({ path: out + "/import-set.png", fullPage: true });
+await padCard.locator("text=Add and open 3D").click();
+await page.waitForURL(/\/job\/[^/]+\/[^/]+$/);
+await page.waitForFunction(() => window.xstrucViewer && window.xstrucViewer.data() && window.xstrucViewer.data().kind === "pad", null, { timeout: 20000 }).catch(() => fail("the pad from the set should build in 3D"));
+await page.screenshot({ path: out + "/import-set-pad.png" });
+
 // a drawing with problems: the values it lacks are asked for, and its errors stop the build
 await page.goto(projectUrl + "/import");
 await page.setInputFiles("[data-testid=drawing-file]", new URL("../../../packages/reader/test/fixtures/problems.dxf", import.meta.url).pathname);
@@ -145,7 +172,7 @@ const [dl] = await Promise.all([page.waitForEvent("download"), page.click("butto
 const file = out + "/jobs-backup.json";
 await dl.saveAs(file);
 const back = JSON.parse(readFileSync(file, "utf8"));
-if (back.app !== "X Struc" || back.projects.length !== 1 || back.projects[0].elements[0].inputs.thickness !== 250 || back.projects[0].elements.length !== 5) await fail("the backup should hold the project, its edited floor, the mud trap, the cage and the two floors from drawings");
+if (back.app !== "X Struc" || back.projects.length !== 1 || back.projects[0].elements[0].inputs.thickness !== 250 || back.projects[0].elements.length !== 6) await fail("the backup should hold the project, its edited floor, the mud trap, the cage, the two floors from drawings and the pad from the set");
 await page.evaluate(() => localStorage.clear());
 await page.reload();
 await page.waitForSelector("text=No projects on this device yet");
@@ -157,4 +184,4 @@ await page.screenshot({ path: out + "/jobs-restored.png" });
 
 if (errors.length) await fail("console errors: " + errors.join(" | "));
 await browser.close(); server.kill();
-console.log("e2e jobs: OK (no sign-in, project and floor kept on the device, floors read from a DXF and a PDF drawing, account screens off, backup and restore)");
+console.log("e2e jobs: OK (no sign-in, project and floor kept on the device, floors read from a DXF and a PDF drawing, a drawing set read into a pad and a pit, account screens off, backup and restore)");

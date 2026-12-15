@@ -80,9 +80,9 @@ export function readPit(view: Sheet, values: Record<string, number | string> = {
     [toeW, wall] = leftSide ? [pair[0], pair[1]] : [pair[1], pair[0]];
   }
   const fmt = (n: number) => Math.round(n).toLocaleString("en-AU");
-  lines.push("Pit " + fmt(W) + " wide toe to toe, " + fmt(Lp) + " long; ramp at the " + ["bottom", "top", "left", "right"][end] + " of the sheet, " + deg + "°");
-  lines.push("Side walls with their toes " + fmt(side) + (pair ? " (" + toeW + " toe + " + wall + " wall, as dimensioned)" : "") + "; end wall " + fmt(endWall));
-  lines.push("Ramp from " + fmt(toe) + " to " + fmt(vTop) + " (" + fmt(vTop - toe) + " on plan), landing " + fmt(Lp - vTop));
+  lines.push("Pit " + fmt(fig(W)) + " wide toe to toe, " + fmt(fig(Lp)) + " long; ramp at the " + ["bottom", "top", "left", "right"][end] + " of the sheet, " + deg + "°");
+  lines.push("Side walls with their toes " + fmt(fig(side)) + (pair ? " (" + toeW + " toe + " + wall + " wall, as dimensioned)" : "") + "; end wall " + fmt(fig(endWall)));
+  lines.push("Ramp " + fmt(fig(vTop - toe)) + " on plan from its toe " + fmt(fig(toe)) + " from the closed end, landing " + fmt(fig(Lp - vTop)));
   lines.push(internal.length ? "Internal wall" + (internal.length > 1 ? "s" : "") + ": " + internal.map(w => w.thickness + " thick, " + w.at + " clear of the end wall").join("; ") : "No internal walls");
   const callouts = texts.map(t => t.text.replace(/\n/g, " ").replace(/--/g, "-").trim()).filter(t => /^\d*-?[NR]\d{1,2}-\d{2,4}\b/.test(t));
   const base = callouts.find(c => /TOP\s*&\s*BOT|T\s*&\s*B/i.test(c)) ?? callouts[0] ?? null;

@@ -2,6 +2,54 @@
 
 Newest entry first. Each scheduled run appends one entry at the top.
 
+## 2026-12-15 · interactive session · backlog #46: a whole drawing set → 3D (a-e)
+
+**Done:** Baji: "can you create an engine that converts pdfs into 3d structural drawings now". He chose to start with the whole CAD drawing set, concrete and reo; the first test is the wash pad and mud trap set. Client drawings stay outside the repo; the real set was read privately (`XSTRUC_PRIVATE_SET`).
+
+- **46a, sort a set** (`reader/src/set.ts`):
+  - `readLayout` reads each sheet's title block (drawing number, revision and title, near the number and ignoring notes elsewhere).
+  - It groups the drawing into views. Frames are long lines at the paper's edge. Each view title takes the drawing above it, and a drawing above two titles is shared out between them.
+  - Each view gets its own scale: the one written under its title, else the one its dimensions agree on, else the title block's. A dimension line may stop up to 2.5 mm short of its arrowheads, as real plots draw them.
+  - Section marks are found and matched. `linkSet` gives each mark's view or names the sheet that is missing. `viewSheet` cuts a view out in drawing mm.
+  - PDF strokes keep their line weight.
+  - Fixed in `pdf.ts`: texts turned differently were sorted against each other, so the stacking of a turned callout depended on the rest of the page.
+- **46b, the pad element** (`engine/src/pad.ts`, engine 1.3.0):
+  - Geometry: thickened edges (depth, flat, splay) and kerbs on ends and sides (rounded or square; the edge bars go into the kerb or not). The top falls to a drain across the pad, which has a channel, rebate and trench.
+  - Bars:
+    - Four mats. The bottom bars turn up at the end faces; the top bars follow the fall and stop at the channel.
+    - Edge bars, bent to the thickening at cover, one shape per edge.
+    - The thickening bars, in the edge bars' bottom corners.
+    - Stock lengths with laps.
+  - The viewer gains sections pushed along y.
+  - `PAD_CFG` is the job's wash pad: 694 bars, 2,235 kg, against 2,297 kg on XReo's schedule. The edge bars come out close to XReo's shapes.
+  - In the app: the element kind "pad" and the demo's Wash pad.
+- **46c, read a pad from its plan and sections** (`section.ts`, `pad.ts`):
+  - The cut concrete is the one closed loop left once every line with a free end is stripped away.
+  - Its top and bottom along the cut give the soffit, thickened ends, kerbs, the fall and a drain. Over a grating drawn closed, the second crossing is the concrete's top. Sizes are read as the dimension figures within 8 %.
+  - The plan gives the size and the mats. Cover, a lap per bar size and the outer bars are asked.
+  - The real wash pad reads to the example's sizes: 694 bars, 2,188 kg. The difference is the end upturns, which are drawn but not dimensioned.
+- **46d, read a pit from its plan** (`pit.ts`):
+  - What is read: the outline, the walls' inner faces, the ramp's toe line and its SLOPE n°, internal walls as line pairs, and toe and wall from their figure pair. A ramp is SLOPE 10° or more; the pad's "SLOPE 1°" is a fall.
+  - The walls sheet's values are asked, naming that sheet as not in the set.
+  - The real mud trap plan reads as drawn. With the walls values typed it gives 976 bars and 5,750 kg, the same as the engine's 8 m variant.
+  - `elements.ts` `readSetElements` reads every plan view as a pit, a pad or a floor.
+- **46e, in the app:**
+  - Project › Import a drawing set: the sheets table, the links, then one card per element with what was read, the values to type and the checks. Add and open 3D. Try the sample set.
+  - The existing import is now "Import one plan".
+  - Browser tests can use a local Chrome (`CHROME_PATH`) and ignore its favicon request.
+
+**Check:**
+- `@xstruc/reader: # pass 16`; with `XSTRUC_PRIVATE_SET` the real set's private tests pass too.
+- `@xstruc/engine: # pass 41` (incl. 4 pad); `@xstruc/viewer: # pass 9`.
+- `Tasks: 10 successful, 10 total`.
+- `e2e demo: OK (floor, panel, mud trap, wash pad and footing cages drawn, steps, bar card)`.
+- `e2e jobs: OK (… a drawing set read into a pad and a pit …)`.
+- The real set was run through the app locally: 8 sheets, Washing pad built in 3D, Mud trap built.
+
+**Parked:** nothing new for the engineer. 46f lists what is still typed by hand.
+
+**Next run:** 46f, the bar lines in sections (end upturns, the edge bars' top leg, the bars round the drain), or 43g's remaining pad details.
+
 ## 2026-12-10 · interactive session · #44: XReo's cog lengths on the sample cages (engine 1.2.1)
 
 **Done:** Baji: "Cogs on f2 and f3 should be 400", "f1 should be 160". `CAGE_EXAMPLES`: F1 `cog: 230` → 160, F2 and F3 480 → 400, top and bottom bars alike. The sheet's full-depth cogs ran the top bars' cogs into the bottom bars' bends (the engine's clash warning said stop them at 170 / 410 or less); the new lengths clear them, so that warning is gone from all three.
