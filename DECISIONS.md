@@ -2,6 +2,10 @@
 
 Decisions Baji has made. Build to these; don't re-ask them. Newest first. A build run that needs a decision not listed here adds a question to the planning doc instead of guessing.
 
+## 2026-12-15
+
+- **Lig hooks on the footing cages** ("can u make it without it zig zagging", "like the stirrups zig zagging"): all at the same top corner, not alternated set to set; the drawings do not ask for alternating. Cage input `ligHooks`, default `"same"`.
+
 ## 2026-12-10
 
 - **Cog lengths on the sample footing cages** ("Cogs on f2 and f3 should be 400", "f1 should be 160"): F1 160 outside, F2 and F3 400, top and bottom bars alike. F1's is 9 under the AS 3600 standard cog for N12 (169), carried as a hold point for the engineer.

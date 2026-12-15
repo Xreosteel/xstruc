@@ -87,6 +87,11 @@ test("the checks: clashes, pin clearance, bad inputs", () => {
   }
   // F1's 160 is under the AS 3600 standard cog for N12 (169): the hold and the bar flag say so
   assert.ok(F1.warnings.some(w => /XReo makes them 160 outside.*9 under the AS 3600 standard cog for this bar \(169 outside\)/.test(w)));
+  // the ligs' hooks all at the same top corner (the drawings' sections; they do not ask for them alternated), or alternated
+  const side = m => m.bars.filter(b => b.layer === "L1").map(b => (b.path[0][1] < m.W / 2 ? "L" : "R")).join("");
+  assert.equal(side({ ...F1, W: 900 }), "L".repeat(18));
+  assert.equal(side({ ...buildModel({ ...CAGE_EXAMPLES.F1, ligHooks: "alternate" }), W: 900 }), "LR".repeat(9));
+  assert.match(F1.bars.find(b => b.layer === "L1").note, /at the same top corner on every set/);
   assert.deepEqual(F1.marks.find(m => m.mark === "B1").flags, ["end cog 160 is shorter than the AS 3600 standard cog (169 outside), as set for this cage"]);
   assert.ok(F1.warnings.some(w => /Locator pin at 98, 200: it touches the L1 at 82/.test(w)), "the pin by the first lig set");
   // the holds travel with the model; cast-ins listed

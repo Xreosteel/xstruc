@@ -2,6 +2,19 @@
 
 Newest entry first. Each scheduled run appends one entry at the top.
 
+## 2026-12-15 · interactive session · #44: the cages' lig hooks at the same corner (engine 1.3.1)
+
+**Done:** Baji: "can u make it without it zig zagging … check the drawings does it say we hv to zig zag … like the stirrups zig zagging". The drawings' general notes and the F2 / F3 sections say nothing about alternating the ligs' hooks; the sections draw them at one top corner. New cage input `ligHooks`: `"same"` (default, every set's hooks at the same top corner) or `"alternate"` (the old behaviour, corner alternating set to set). F1–F3 now use the same corner.
+
+- Weights and cut lengths unchanged (F1 80.16, F2 52.80, F3 44.82 kg); no clashes either way. The lig note says where the hooks are.
+- **Tests:** `cage.test.js` (all 18 F1 hook corners on one side; "alternate" gives LR × 9; the note). Golden set re-pinned, engine 1.3.1.
+
+**Check:** `@xstruc/engine: # pass 41` · `@xstruc/web: Tests 21 passed` · `Tasks: 10 successful, 10 total` · `e2e demo: OK` · `e2e production: OK` (local Chrome).
+
+**Parked:** nothing new.
+
+**Next run:** unchanged.
+
 ## 2026-12-15 · interactive session (2) · backlog #47: a project as a 3D site designer
 
 **Done:** Baji: "make it like a 3d drop steelfixing designing app now". He chose whole elements dropped on a site, in the web app, per project.

@@ -30,7 +30,7 @@ export type * from "./types.ts";
 
 // Bump on any change that alters a golden output (semver: major = a schedule can change on the same inputs), with
 // package.json and test/golden/golden.json (UPDATE_GOLDEN=1).
-export const ENGINE_VERSION = "1.3.0";
+export const ENGINE_VERSION = "1.3.1";
 
 // The modules behind these are not strictly typed yet (@ts-nocheck), so their inferred shapes are cast to the
 // declared API once, here; the casts go as each module is converted.

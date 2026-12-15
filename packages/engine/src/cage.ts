@@ -39,6 +39,9 @@ export interface CageInput {
   cog: number | "standard";
   /** Closed ligs: size and the largest spacing, e.g. "N12-150". */
   ligs: string;
+  /** Where the ligs' 135° hooks go: all at the same top corner ("same", the default, as the drawing's sections show them),
+   *  or the corner alternating set to set ("alternate"). The drawings do not ask for them alternated (Baji, 15 Dec 2026). */
+  ligHooks?: "same" | "alternate";
   /** The straight tails past the 135° hooks of ligs and ties, in lig diameters (the sample sheet: 10). */
   tailDb: number;
   /** The centre of the first and last lig set from the ends; null: just clear of the top bars' cogs. */
@@ -254,18 +257,20 @@ export function buildCage(input: Partial<CageInput>) {
         "Cogged " + (up ? "up" : "down") + " both ends, " + C + " outside, on a " + g.dp + " pin (5d, AS 3600 Cl 17.2.3.2)." + (up ? "" : " " + bB.d + " shorter each end than B1 so its cogs sit beside the B1 cogs."));
     });
   }
-  // closed ligs: 135° hooks at a top corner, the corner alternating set to set; the back hook stepped one diameter along
+  // closed ligs: 135° hooks at a top corner, the same corner on every set unless cfg.ligHooks is "alternate"; the back
+  // hook stepped one diameter along
   {
     const run = addRun({ layer: "L1", size: dl, type: bL.type, sp: bL.sp, label: nSets + " × " + bL.type + dl + " ligs", callout: bL.text + " closed ligs, " + nSets + " sets at " + Math.round(pitch) + " centres (" + bL.sp + " max), 135° hooks with " + tail + " tails", tagPos: [ligX[Math.min(1, nSets - 1)], 0, H] });
     const hs = H - 2 * bend, ws = W - 2 * bend, rc = gL.rc;
     const fw = walk([e, H - bend], -90, [["s", hs], ["a", rc, 90], ["s", ws], ["a", rc, 90], ["s", hs], ["a", rc, 90], ["s", ws], ["a", rc, 135], ["s", tail]]);
     const bk = walk([e, H - bend], 90, [["a", rc, -135], ["s", tail]]).reverse();
+    const alt = cfg.ligHooks === "alternate", where = alt ? "at a top corner, the corner alternating set to set" : "at the same top corner on every set";
     ligX.forEach((x, j) => {
-      const flip = j % 2 === 1, Y = (u: number) => (flip ? W - u : u);
+      const flip = alt && j % 2 === 1, Y = (u: number) => (flip ? W - u : u);
       const path: P3[] = [...bk.map(([u, v], i) => [x + dl * (1 - i / (bk.length - 1)), Y(u), v] as P3), ...fw.slice(1).map(([u, v]) => [x, Y(u), v] as P3)];
       addBar(run, bL.type, dl, [[x, e, e], [x, W - e, e], [x, W - e, H - e], [x, e, H - e], [x, e, e]], path, "closed lig", gHook,
         "Set " + (j + 1) + " of " + nSets + ", " + Math.round(x) + " from the end",
-        "Closed lig bent on a " + gL.dp + " pin (4d, AS 3600 Cl 17.2.3.2), two 135° hooks with " + tail + " tails at a top corner, the corner alternating set to set.", 2);
+        "Closed lig bent on a " + gL.dp + " pin (4d, AS 3600 Cl 17.2.3.2), two 135° hooks with " + tail + " tails " + where + ".", 2);
     });
   }
   // single-leg ties: hooked round a bottom bar and a top bar, leaning when the top bar is moved
